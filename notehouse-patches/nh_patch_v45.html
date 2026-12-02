@@ -1,0 +1,95 @@
+<!-- ===== Notebooks v44: a recording card has an × that deletes the recording for good =====
+     The × asks once, on the card itself. Yes takes the card off the page, deletes the sound from this device and moves the
+     Drive copy (and its parts) to the Drive bin. A transcript or minutes already written on the page stay: they are text.
+     Paste before </body>, after patches v20–v43. -->
+<style>
+#editorContent .nb-rec{position:relative;padding-right:48px}
+#editorContent .nb-rec.nb-free{position:absolute}
+#editorContent .nb-rec > button.nbx-del{position:absolute;top:8px;right:8px;width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font:600 18px/1 var(--aw-font);color:var(--aw-ink-3);background:transparent;box-shadow:none}
+#editorContent .nb-rec > button.nbx-del:hover{background:#fde8ec;color:#c4314b}
+#editorContent .nb-rec .nbx-ask{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fff4f5;color:#8a1f33;font-weight:600;font-size:13px}
+#editorContent .nb-rec .nbx-ask button{height:30px;padding:0 14px}
+#editorContent .nb-rec .nbx-ask button.yes{background:#c4314b;color:#fff}
+#editorContent .nb-rec .nbx-ask button.yes:hover{background:#a8273f}
+</style>
+<script>
+(function(){
+  if (typeof editor === 'undefined') return;
+  const X = '<button type="button" class="nbx-del" data-nbx-del="1" title="Delete this recording" aria-label="Delete this recording"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+  const addX = () => editor.querySelectorAll('.nb-rec').forEach(c => { if (!c.querySelector(':scope > .nbx-del')) c.insertAdjacentHTML('beforeend', X); });
+  new MutationObserver(addX).observe(editor, { childList: true, subtree: true });
+  addX();
+  // the × and its question are page furniture: they are not saved with the note
+  if (typeof storeCurrent === 'function'){
+    const prev = storeCurrent;
+    storeCurrent = function(){
+      const held = [...editor.querySelectorAll('.nb-rec > .nbx-del, .nb-rec > .nbx-ask')].map(el => [el, el.parentNode, el.nextSibling]);
+      held.forEach(([el]) => el.remove());
+      try { return prev.apply(this, arguments); } finally { held.forEach(([el, p, n]) => { if (p.isConnected) p.insertBefore(el, n && n.parentNode === p ? n : null); }); }
+    };
+  }
+
+  // the sound kept on this device: the whole recording under its id, its 15-minute parts under id#1, id#2 …
+  function forgetHere(id){
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('notehouse-audio', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('rec');
+        r.onerror = () => res(false);
+        r.onsuccess = () => {
+          const db = r.result, t = db.transaction('rec', 'readwrite'), s = t.objectStore('rec'), q = s.getAllKeys();
+          q.onsuccess = () => (q.result || []).forEach(k => { if (k === id || String(k).startsWith(id + '#')) s.delete(k); });
+          t.oncomplete = () => { db.close(); res(true); }; t.onerror = () => { db.close(); res(false); };
+        };
+      } catch (e) { res(false); }
+    });
+  }
+  // the Drive copies go to the Drive bin (Drive keeps them there for 30 days, then they are gone)
+  async function binOnDrive(ids){
+    if (!ids.length) return { done: 0, failed: 0 };
+    if (typeof driveFetch !== 'function') return { done: 0, failed: ids.length };
+    let done = 0, failed = 0;
+    for (const fid of ids){
+      try {
+        const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+        if (r.ok || r.status === 404) done++; else failed++;
+      } catch (e) { failed++; }
+    }
+    return { done, failed };
+  }
+  const say = m => { try { (window.toast || toast)(m); } catch (e) {} };
+
+  async function remove(c){
+    const id = c.dataset.rec || '';
+    const ids = [c.dataset.drive, ...(c.dataset.segDrive || '').split(',')].map(s => (s || '').trim()).filter(Boolean);
+    try { const a = c.querySelector('audio'); if (a){ a.pause(); a.removeAttribute('src'); a.load(); } } catch (e) {}
+    try { if (window.AWFree) AWFree.snap(); } catch (e) {}
+    c.remove();
+    try { expandCanvasToFit(); } catch (e) {}
+    try { storeCurrent(false); } catch (e) {}
+    const here = id ? await forgetHere(id) : true;
+    const drive = await binOnDrive(ids);
+    if (drive.failed) say('Recording deleted from the note and this device. Drive did not answer for ' + drive.failed + ' file(s): delete “Meeting …” in the Notehouse folder on Drive.');
+    else say('Recording deleted' + (ids.length ? ' (the Drive copy is in the Drive bin)' : '') + (here ? '' : ' — this device kept the sound'));
+  }
+
+  function ask(c){
+    if (c.querySelector('.nbx-ask')) return;
+    const box = document.createElement('div'); box.className = 'nbx-ask';
+    box.innerHTML = '<span>Delete this recording for good? It leaves the note, this device and Google Drive.</span><button type="button" class="yes" data-nbx-yes="1">Delete</button><button type="button" data-nbx-no="1">Cancel</button>';
+    c.appendChild(box);
+    const yes = box.querySelector('.yes'); try { yes.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  // before the card's own click handler, which would treat any other button as Transcribe
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('.nb-rec [data-nbx-del], .nb-rec [data-nbx-yes], .nb-rec [data-nbx-no]'); if (!t) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const c = t.closest('.nb-rec');
+    if (t.dataset.nbxDel) ask(c);
+    else if (t.dataset.nbxNo){ const b = c.querySelector('.nbx-ask'); if (b) b.remove(); }
+    else remove(c);
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const b = editor.querySelector('.nb-rec .nbx-ask'); if (b) b.remove(); } });
+})();
+</script>
