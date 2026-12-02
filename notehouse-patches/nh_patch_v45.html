@@ -1,6 +1,6 @@
 <!-- ===== Notebooks v44: a recording card has an × that deletes the recording for good =====
-     The × asks once, on the card itself. Yes takes the card off the page, deletes the sound from this device and moves the
-     Drive copy (and its parts) to the Drive bin. A transcript or minutes already written on the page stay: they are text.
+     The × asks once, on the card itself. Yes takes the card off the page, deletes the sound from this device and deletes the
+     Drive copy (and its parts) for good. A transcript or minutes already written on the page stay: they are text.
      Paste before </body>, after patches v20–v43. -->
 <style>
 #editorContent .nb-rec{position:relative;padding-right:48px}
@@ -44,14 +44,14 @@
       } catch (e) { res(false); }
     });
   }
-  // the Drive copies go to the Drive bin (Drive keeps them there for 30 days, then they are gone)
+  // the Drive copies are deleted for good (not to the Drive bin), as the teacher asked
   async function binOnDrive(ids){
     if (!ids.length) return { done: 0, failed: 0 };
     if (typeof driveFetch !== 'function') return { done: 0, failed: ids.length };
     let done = 0, failed = 0;
     for (const fid of ids){
       try {
-        const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+        const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid), { method: 'DELETE' });
         if (r.ok || r.status === 404) done++; else failed++;
       } catch (e) { failed++; }
     }
@@ -70,7 +70,7 @@
     const here = id ? await forgetHere(id) : true;
     const drive = await binOnDrive(ids);
     if (drive.failed) say('Recording deleted from the note and this device. Drive did not answer for ' + drive.failed + ' file(s): delete “Meeting …” in the Notehouse folder on Drive.');
-    else say('Recording deleted' + (ids.length ? ' (the Drive copy is in the Drive bin)' : '') + (here ? '' : ' — this device kept the sound'));
+    else say('Recording deleted' + (ids.length ? ' from the note, this device and Drive' : '') + (here ? '' : ' — this device kept the sound'));
   }
 
   function ask(c){

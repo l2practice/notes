@@ -1,0 +1,29 @@
+<!-- ===== Notebooks v45: the word-count bar stays at the bottom of the window on a page with a tall note container =====
+     The page is made as tall as what is on it (note containers, moved tables and cards), so the bar, which keeps to the bottom
+     of the page area, no longer rides up over the text once you scroll past the first screen.
+     Paste before </body>, after patches v20–v44. -->
+<style>
+/* an older rule fixed the page's height to one screen and won over the height worked out for its containers */
+body:not(.nhp) #editorContent{min-height:max(calc(100vh - 160px), var(--nbContentH, 0px))!important}
+</style>
+<script>
+(function(){
+  if (typeof editor === 'undefined') return;
+  const KIDS = ':scope > .note-block, :scope > .aw-tfree, :scope > .nb-free';
+  function size(){
+    let bottom = 0;
+    editor.querySelectorAll(KIDS).forEach(b => { bottom = Math.max(bottom, (parseFloat(b.style.top) || b.offsetTop || 0) + b.offsetHeight); });
+    const v = bottom ? Math.ceil(bottom + 24) + 'px' : '0px';
+    if (editor.style.getPropertyValue('--nbContentH') !== v) editor.style.setProperty('--nbContentH', v);
+  }
+  // a container grows while you type in it, when its pictures load, or when it is moved or resized
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
+  function watch(){ if (!ro) return; ro.disconnect(); editor.querySelectorAll(KIDS).forEach(b => ro.observe(b)); size(); }
+  new MutationObserver(muts => {
+    if (muts.some(m => m.type === 'childList' && m.target === editor)) watch();
+    else if (muts.some(m => m.type === 'attributes' && m.target.parentElement === editor)) size();
+  }).observe(editor, { childList: true, attributes: true, attributeFilter: ['style'], subtree: true });
+  if (typeof expandCanvasToFit === 'function'){ const prev = expandCanvasToFit; expandCanvasToFit = function(){ const out = prev.apply(this, arguments); try { size(); } catch (e) {} return out; }; }
+  watch();
+})();
+</script>

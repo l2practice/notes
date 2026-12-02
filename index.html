@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-02-rec-delete-v61" />
+    <meta name="app-build" content="2026-12-02-statusbar-v62" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -8256,8 +8256,8 @@ body.nhi .ribbon{margin-top:2px!important;padding:4px 8px!important}
 })();
 &lt;/script&gt;
 &lt;!-- ===== Notebooks v44: a recording card has an × that deletes the recording for good =====
-     The × asks once, on the card itself. Yes takes the card off the page, deletes the sound from this device and moves the
-     Drive copy (and its parts) to the Drive bin. A transcript or minutes already written on the page stay: they are text.
+     The × asks once, on the card itself. Yes takes the card off the page, deletes the sound from this device and deletes the
+     Drive copy (and its parts) for good. A transcript or minutes already written on the page stay: they are text.
      Paste before &lt;/body&gt;, after patches v20–v43. --&gt;
 &lt;style&gt;
 #editorContent .nb-rec{position:relative;padding-right:48px}
@@ -8301,14 +8301,14 @@ body.nhi .ribbon{margin-top:2px!important;padding:4px 8px!important}
       } catch (e) { res(false); }
     });
   }
-  // the Drive copies go to the Drive bin (Drive keeps them there for 30 days, then they are gone)
+  // the Drive copies are deleted for good (not to the Drive bin), as the teacher asked
   async function binOnDrive(ids){
     if (!ids.length) return { done: 0, failed: 0 };
     if (typeof driveFetch !== 'function') return { done: 0, failed: ids.length };
     let done = 0, failed = 0;
     for (const fid of ids){
       try {
-        const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+        const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid), { method: 'DELETE' });
         if (r.ok || r.status === 404) done++; else failed++;
       } catch (e) { failed++; }
     }
@@ -8327,7 +8327,7 @@ body.nhi .ribbon{margin-top:2px!important;padding:4px 8px!important}
     const here = id ? await forgetHere(id) : true;
     const drive = await binOnDrive(ids);
     if (drive.failed) say('Recording deleted from the note and this device. Drive did not answer for ' + drive.failed + ' file(s): delete “Meeting …” in the Notehouse folder on Drive.');
-    else say('Recording deleted' + (ids.length ? ' (the Drive copy is in the Drive bin)' : '') + (here ? '' : ' — this device kept the sound'));
+    else say('Recording deleted' + (ids.length ? ' from the note, this device and Drive' : '') + (here ? '' : ' — this device kept the sound'));
   }
 
   function ask(c){
@@ -8348,6 +8348,36 @@ body.nhi .ribbon{margin-top:2px!important;padding:4px 8px!important}
     else remove(c);
   }, true);
   document.addEventListener('keydown', e =&gt; { if (e.key === 'Escape'){ const b = editor.querySelector('.nb-rec .nbx-ask'); if (b) b.remove(); } });
+})();
+&lt;/script&gt;
+
+&lt;!-- ===== Notebooks v45: the word-count bar stays at the bottom of the window on a page with a tall note container =====
+     The page is made as tall as what is on it (note containers, moved tables and cards), so the bar, which keeps to the bottom
+     of the page area, no longer rides up over the text once you scroll past the first screen.
+     Paste before &lt;/body&gt;, after patches v20–v44. --&gt;
+&lt;style&gt;
+/* an older rule fixed the page's height to one screen and won over the height worked out for its containers */
+body:not(.nhp) #editorContent{min-height:max(calc(100vh - 160px), var(--nbContentH, 0px))!important}
+&lt;/style&gt;
+&lt;script&gt;
+(function(){
+  if (typeof editor === 'undefined') return;
+  const KIDS = ':scope &gt; .note-block, :scope &gt; .aw-tfree, :scope &gt; .nb-free';
+  function size(){
+    let bottom = 0;
+    editor.querySelectorAll(KIDS).forEach(b =&gt; { bottom = Math.max(bottom, (parseFloat(b.style.top) || b.offsetTop || 0) + b.offsetHeight); });
+    const v = bottom ? Math.ceil(bottom + 24) + 'px' : '0px';
+    if (editor.style.getPropertyValue('--nbContentH') !== v) editor.style.setProperty('--nbContentH', v);
+  }
+  // a container grows while you type in it, when its pictures load, or when it is moved or resized
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() =&gt; size()) : null;
+  function watch(){ if (!ro) return; ro.disconnect(); editor.querySelectorAll(KIDS).forEach(b =&gt; ro.observe(b)); size(); }
+  new MutationObserver(muts =&gt; {
+    if (muts.some(m =&gt; m.type === 'childList' &amp;&amp; m.target === editor)) watch();
+    else if (muts.some(m =&gt; m.type === 'attributes' &amp;&amp; m.target.parentElement === editor)) size();
+  }).observe(editor, { childList: true, attributes: true, attributeFilter: ['style'], subtree: true });
+  if (typeof expandCanvasToFit === 'function'){ const prev = expandCanvasToFit; expandCanvasToFit = function(){ const out = prev.apply(this, arguments); try { size(); } catch (e) {} return out; }; }
+  watch();
 })();
 &lt;/script&gt;
 
