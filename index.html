@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-02-statusbar-v62" />
+    <meta name="app-build" content="2026-12-03-sidebar-v63" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1092,6 +1092,25 @@
 </style>
   <style>
       .brand-logo{width:40px;height:40px;display:block;border-radius:11px}
+      /* sidebar: logo and Home…Recycle Bin stay put; only the Subjects list scrolls, with no visible scrollbar */
+      .lib-side,.side-scroll{scrollbar-width:none;-ms-overflow-style:none;}
+      .lib-side::-webkit-scrollbar,.side-scroll::-webkit-scrollbar{display:none;width:0;height:0;}
+      .lib-side>.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px;margin:0 -4px;padding:0 4px 4px;}
+      .lib-side>.side-scroll>*{flex-shrink:0;}
+      /* the logo tile: the 42px white backing showed as a white rim round the 40px icon */
+      .lib-brand .owl{width:40px;height:40px;background:transparent;border-radius:11px;overflow:hidden;}
+      /* shelf scrollbar: the page's own bar is hidden; a thin overlay bar shows only while scrolling */
+      html.shelf-on{scrollbar-width:none;}
+      html.shelf-on::-webkit-scrollbar{display:none;width:0;height:0;}
+      #shelfBar{position:fixed;top:0;right:3px;width:12px;z-index:140;pointer-events:none;opacity:0;transition:opacity .35s ease;}
+      #shelfBar.on{opacity:1;transition-duration:.12s;}
+      #shelfBar.on.can{pointer-events:auto;}
+      #shelfBar>i{display:block;margin-left:auto;width:6px;height:100%;border-radius:6px;background:rgba(70,58,40,.32);transition:width .12s,background .12s;}
+      #shelfBar:hover>i,#shelfBar.drag>i{width:8px;background:rgba(70,58,40,.5);}
+      @media (prefers-color-scheme: dark){
+        #shelfBar>i{background:rgba(205,196,176,.30);}
+        #shelfBar:hover>i,#shelfBar.drag>i{background:rgba(205,196,176,.48);}
+      }
     </style>
   </head>
   <body>
@@ -8516,11 +8535,13 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
             <span>Subjects</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-          <div class="folder-list" id="folderList"></div>
-          <button class="new-folder-btn" id="newFolderBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            New Folder
-          </button>
+          <div class="side-scroll" id="sideScroll">
+            <div class="folder-list" id="folderList"></div>
+            <button class="new-folder-btn" id="newFolderBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              New Folder
+            </button>
+          </div>
           <div id="continueArea"></div>
           <button class="side-account" id="sideAccountBtn">
             <span class="avatar">G</span>
@@ -14942,6 +14963,35 @@ body.thumb-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
     return out;
   };
   if (new URLSearchParams(location.search).get('tab') === 'mindmap') openHere();
+})();
+</script>
+<script>
+/* Shelf scrollbar: shown only while the library scrolls (wheel, trackpad, touch, keys, drag), gone 800 ms after it stops. */
+(()=>{
+  const lib=document.getElementById('libraryView'),root=document.documentElement;
+  if(!lib)return;
+  const bar=document.createElement('div');bar.id='shelfBar';bar.setAttribute('aria-hidden','true');bar.innerHTML='<i></i>';document.body.appendChild(bar);
+  const PAD=18,MIN=36;let timer=0,drag=null,over=false,geo=null;
+  const on=()=>!lib.classList.contains('hidden')&&lib.offsetParent!==null;
+  function measure(){
+    const H=innerHeight,sh=root.scrollHeight,max=sh-H;
+    if(max<=1)return null;
+    const track=H-PAD*2,th=Math.max(MIN,Math.round(track*H/sh));
+    return {max,track,th,top:PAD+Math.round((track-th)*Math.min(1,Math.max(0,scrollY/max)))};
+  }
+  function place(){geo=measure();if(!geo){bar.classList.remove('on','can');return false}bar.style.top=geo.top+'px';bar.style.height=geo.th+'px';return true}
+  function hideLater(){clearTimeout(timer);timer=setTimeout(()=>{if(drag||over)return hideLater();bar.classList.remove('on','can')},800)}
+  function sync(){root.classList.toggle('shelf-on',on())}
+  addEventListener('scroll',()=>{if(!on())return;if(!place())return;bar.classList.add('on');requestAnimationFrame(()=>bar.classList.add('can'));hideLater()},{passive:true});
+  addEventListener('resize',()=>{sync();if(bar.classList.contains('on'))place()});
+  bar.addEventListener('pointerenter',()=>{over=true});
+  bar.addEventListener('pointerleave',()=>{over=false;hideLater()});
+  bar.addEventListener('pointerdown',e=>{if(!geo)return;e.preventDefault();drag={y:e.clientY,s:scrollY,k:geo.max/Math.max(1,geo.track-geo.th)};bar.classList.add('drag');bar.setPointerCapture(e.pointerId)});
+  bar.addEventListener('pointermove',e=>{if(drag)scrollTo(0,drag.s+(e.clientY-drag.y)*drag.k)});
+  const end=()=>{if(!drag)return;drag=null;bar.classList.remove('drag');hideLater()};
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);bar.addEventListener('lostpointercapture',end);
+  new MutationObserver(()=>{sync();if(!on())bar.classList.remove('on','can')}).observe(lib,{attributes:true,attributeFilter:['class','style']});
+  sync();
 })();
 </script>
 </body>
