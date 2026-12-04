@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-03-sidebar-v63" />
+    <meta name="app-build" content="2026-12-04-sidefoot-v64" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1111,6 +1111,20 @@
         #shelfBar>i{background:rgba(205,196,176,.30);}
         #shelfBar:hover>i,#shelfBar.drag>i{background:rgba(205,196,176,.48);}
       }
+      /* bottom-left: News and Settings side by side (Settings holds the Drive account; its dot shows the sync state) */
+      .side-foot{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);flex-shrink:0;}
+      .side-foot-btn{display:flex;align-items:center;gap:9px;min-width:0;height:48px;padding:0 6px;border-radius:16px;font-size:14.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:background .12s,transform .12s var(--ease);}
+      .side-foot-btn:hover{background:rgba(255,255,255,.55);}
+      .side-foot-btn:active{transform:scale(.97);transition-duration:50ms;}
+      .side-foot-btn .sf-ic{position:relative;flex:none;width:34px;height:34px;border-radius:12px;background:var(--surface);display:grid;place-items:center;transition:background .15s,color .15s;}
+      .side-foot-btn svg{width:17px;height:17px;stroke-width:2;}
+      .side-foot-btn.active{color:var(--ink);font-weight:700;}
+      .side-foot-btn.active .sf-ic{background:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(212,102,79,.35);}
+      .sf-dot{position:absolute;right:-2px;top:-2px;width:9px;height:9px;border-radius:50%;border:2px solid var(--side,var(--bg));background:#9a937f;display:none;}
+      #navSettingsBtn[data-drive="on"] .sf-dot{display:block;background:#2fa36b;}
+      #navSettingsBtn[data-drive="busy"] .sf-dot{display:block;background:#e3a21a;}
+      #navSettingsBtn[data-drive="err"] .sf-dot{display:block;background:#e05a4a;}
+      @media (prefers-color-scheme: dark){ .side-foot-btn:hover{background:rgba(255,255,255,.06);} }
     </style>
   </head>
   <body>
@@ -8519,14 +8533,6 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/><circle cx="19.5" cy="19" r="2"/><path d="m6 6.5 3.7 3.4M18 6.5l-3.7 3.4M6 17.5l3.7-3.4M18 17.5l-3.7-3.4"/></svg>
             Mind maps
           </button>
-          <button class="side-nav-item" id="navNewsBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>
-            News
-          </button>
-          <button class="side-nav-item" id="navSettingsBtn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
-            Settings
-          </button>
           <button class="side-nav-item" id="navBinBtn">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m3 0-.8 12.2a1 1 0 0 1-1 .8H7.8a1 1 0 0 1-1-.8L6 7"/></svg>
             Recycle Bin <span class="count" id="binCount" style="margin-left:auto"></span>
@@ -8543,11 +8549,15 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
             </button>
           </div>
           <div id="continueArea"></div>
-          <button class="side-account" id="sideAccountBtn">
-            <span class="avatar">G</span>
-            <span>Drive Account<span class="acc-sub" id="sideAccountSub">Not connected</span></span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
-          </button>
+          <div class="side-foot">
+            <button class="side-foot-btn" id="navNewsBtn" title="Library news">
+              <span class="sf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span>News
+            </button>
+            <button class="side-foot-btn" id="navSettingsBtn" title="Settings · Google Drive: not connected" data-drive="off">
+              <span class="sf-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><i class="sf-dot"></i></span>Settings
+              <span id="sideAccountSub" hidden>Not connected</span>
+            </button>
+          </div>
         </aside>
         <section class="lib-main" id="libBody">
           <div class="mobile-greet">
@@ -8897,6 +8907,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         try { sessionStorage.setItem('nt-unlocked', '1'); } catch (er) {}
         try { localStorage.setItem('nt-unlocked-at', String(Date.now())); } catch (er) {}
         input.value = ''; document.documentElement.classList.remove('locked');
+        try { if (typeof renderLibrary === 'function'){ libView = 'home'; renderLibrary(); window.scrollTo({ top: 0 }); } if (/[?&]tab=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch (er) {}   // signing in always lands on Home
         const f = window.__afterUnlock; window.__afterUnlock = null; if (f) f();
       };
       // the Google Drive session ended: after the password, Unlock turns into "Reconnect with Google" (the same as signing in)
@@ -9582,7 +9593,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     $('#navToggle').addEventListener('click', () => setNav(true));
     $('#navScrim').addEventListener('click', () => setNav(false));
-    document.querySelector('.lib-side').addEventListener('click', e => { if (e.target.closest('.side-nav-item, .folder-item, .side-account, .continue-card, .new-folder-btn') && !e.target.closest('[data-chipmenu], [data-act]')) setNav(false); });
+    document.querySelector('.lib-side').addEventListener('click', e => { if (e.target.closest('.side-nav-item, .folder-item, .side-foot-btn, .continue-card, .new-folder-btn') && !e.target.closest('[data-chipmenu], [data-act]')) setNav(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setNav(false); });
     window.addEventListener('resize', () => { if (window.innerWidth > 760) setNav(false); });
     function fitSidebar(){
@@ -11000,6 +11011,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       const badge = $('#driveBadge'); if (!badge) return;
       const accSub = document.getElementById('sideAccountSub');
       if (accSub) accSub.textContent = state === 'on' ? 'Drive Connected' : state === 'busy' ? 'Syncing…' : state === 'err' ? 'Sync Error' : 'Not Connected';
+      { const sb = document.getElementById('navSettingsBtn'); if (sb){ sb.dataset.drive = state === 'on' ? 'on' : state === 'busy' ? 'busy' : state === 'err' ? 'err' : 'off'; sb.title = 'Settings · Google Drive: ' + (state === 'on' ? 'connected' : state === 'busy' ? 'syncing' : state === 'err' ? 'sync error' : 'not connected'); } }
       badge.className = 'drive-badge' + (state === 'on' ? ' on' : state === 'busy' ? ' busy' : state === 'err' ? ' err' : '');
       badge.textContent = state === 'on' ? 'Drive Connected' : state === 'busy' ? 'Syncing…' : state === 'err' ? 'Sync Error' : 'Not Connected';
       if (sub) $('#driveSub').textContent = sub;
