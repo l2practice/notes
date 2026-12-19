@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-04-sidefoot-v64" />
+    <meta name="app-build" content="2026-12-19-readerfit-v65" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -535,6 +535,7 @@
       .note .note-resize-s{bottom:-8px;left:50%;transform:translateX(-50%);width:30px;height:14px;border-radius:7px;cursor:ns-resize;}
       .note .note-resize-se{right:-7px;bottom:-7px;width:17px;height:17px;border-radius:50%;cursor:nwse-resize;}
       .pages-scroll{-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;}
+      .pages-scroll.pan-lock{overflow-x:hidden;touch-action:pan-y;}
       .note .note-text{outline:none;white-space:pre-wrap;word-break:break-word;line-height:1.4;min-height:1.4em;cursor:text;}
       .note.sel{box-shadow:0 0 0 1.5px var(--accent),0 4px 14px rgba(0,0,0,.18);cursor:move;background-clip:padding-box;}
       .note .note-del{
@@ -9941,7 +9942,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         INK.undo.length = 0; INK.redo.length = 0; INK.sel = null; setInkTool(null);
         cancelSmoothZoom();
         overlayFav();
-        fitScale();
+        fitMode = true; fitScale();   // every document opens fitted to the screen width (fitMode was left over from the last one)
         buildPages();
         buildThumbs();
         loadStop();
@@ -10010,10 +10011,19 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     window.addEventListener('beforeunload', () => { flushLastPage(); });
 
     /* ================= Pages ================= */
-    function fitScale(){
-      const w = $('#pagesScroll').clientWidth - 36;
-      const pw = pageSizes.length ? pageSizes[0].w : 595;
-      scale = Math.max(0.2, Math.min(3, w / pw));
+    /* Fit = the widest page fills the room between the scroller's side padding (a few px kept for the page shadow).
+       Fitting to page 1 only let a wider page (or a scan with uneven page widths) stick out, and the page then slid sideways. */
+    function pagesRoomW(){ const sc = $('#pagesScroll'), cs = getComputedStyle(sc); return sc.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); }
+    function widestPageW(){ let m = 0; for (const z of pageSizes) if (z && z.w > m) m = z.w; return m || 595; }
+    function fitScaleValue(){ return Math.max(0.2, Math.min(3, (pagesRoomW() - 4) / widestPageW())); }
+    function fitScale(){ scale = fitScaleValue(); }
+    /* While every page fits across the screen (fit, or zoomed out further) the pages move only up and down, like turning
+       the pages of a book: no sideways scroll, no diagonal drift from a slightly slanted swipe. Zoomed in, panning is free. */
+    function updatePanLock(){
+      const sc = $('#pagesScroll'); if (!sc) return;
+      const lock = !!currentReader && pageSizes.length > 0 && Math.round(widestPageW() * scale) <= pagesRoomW() + 1;
+      sc.classList.toggle('pan-lock', lock);
+      if (lock && sc.scrollLeft) sc.scrollLeft = 0;
     }
     function makePageWrap(i){
       const wrap = document.createElement('div');
@@ -10053,6 +10063,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         });
       });
       $('#zoomLabel').textContent = Math.round(scale * 100) + '%';
+      updatePanLock();
       requestToolbarPos();
     }
     const renderStamps = {};
@@ -10534,7 +10545,8 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       zoomAnimFrame = null; zoomTargetScale = null; zoomAnchor = null; clearTimeout(zoomCommitTimer);
       if (target === null) return;
       zoomResetVisual();
-      scale = target; sizeAllPages(); lockPageTracking(400); restoreAnchor(anchor);
+      { const fs = fitScaleValue(); if (Math.abs(target / fs - 1) < 0.06){ scale = fs; fitMode = true; } else { scale = target; fitMode = false; } }   // a pinch that ends near the width snaps to an exact fit
+      sizeAllPages(); lockPageTracking(400); restoreAnchor(anchor);
       Object.keys(renderStamps).forEach(k => delete renderStamps[k]);
       renderVisiblePages();
     }
@@ -10550,6 +10562,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       }
     }, { passive: false });
     $('#pagesScroll').addEventListener('scroll', requestToolbarPos, { passive: true });
+    $('#pagesScroll').addEventListener('scroll', e => { const sc = e.currentTarget; if (sc.scrollLeft && sc.classList.contains('pan-lock') && zoomTargetScale === null) sc.scrollLeft = 0; }, { passive: true });
     window.addEventListener('resize', requestToolbarPos);
     let resizeTimer = null;
     window.addEventListener('resize', () => { if (!currentReader || !fitMode) return; clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { fitScale(); setScale(scale, true); }, 200); });
