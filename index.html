@@ -14957,7 +14957,7 @@ body.thumb-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
 </style>
 <script>
 (function(){
-  const MM_URL = location.protocol === 'https:' ? location.origin + '/mindmap/' : 'https://l2practice.github.io/mindmap/';
+  const MM_URL = location.hostname.endsWith('.github.io') ? location.origin + '/mindmap/' : 'https://l2practice.github.io/mindmap/';   // on a custom domain the Mind map app stays at github.io
   let mounted = false, before = 'home';
   function mount(){
     if (mounted) return; mounted = true;
