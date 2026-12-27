@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-fullscreen-v75" />
+    <meta name="app-build" content="2026-12-27-ruled-v76" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -9211,23 +9211,27 @@ main.editor.nh-look{background-attachment:local!important}
   const COLORS=[['None',''],['Blue','#e3edf8'],['Teal','#dff1ee'],['Green','#e5f2e1'],['Yellow','#fdf6d6'],['Orange','#fcebdc'],['Pink','#f9e4ea'],['Purple','#ece5f5'],['Gray','#ececec']];
   const RULES=[['none','No lines'],['narrow','Narrow ruled',24],['college','College ruled',29],['standard','Standard ruled',35],['grid-s','Small grid',18],['grid-m','Medium grid',27],['grid-l','Large grid',40]];
   const LINE='rgba(64,128,190,.28)';
+  /* One small tile repeated (a line at its bottom, plus one at its right for grids): one gradient as tall as a long
+     page was drawn at low resolution by phones, turning the 1px lines into blurred, uneven bands. */
+  const ruleGap=(kind,scale=1)=&gt;{const r=RULES.find(x=&gt;x[0]===kind);return r&amp;&amp;r[2]?Math.max(4,Math.round(r[2]*scale)):0};
   function ruleCss(kind,scale=1){
-    const r=RULES.find(x=&gt;x[0]===kind);if(!r||!r[2])return '';const g=Math.max(4,Math.round(r[2]*scale));
-    const h=`repeating-linear-gradient(to bottom,transparent 0 ${g-1}px,${LINE} ${g-1}px ${g}px)`;
-    return kind.startsWith('grid')?h+`,repeating-linear-gradient(to right,transparent 0 ${g-1}px,${LINE} ${g-1}px ${g}px)`:h;
+    const g=ruleGap(kind,scale);if(!g)return '';
+    const h=`linear-gradient(to bottom,transparent ${g-1}px,${LINE} ${g-1}px)`;
+    return kind.startsWith('grid')?h+`,linear-gradient(to right,transparent ${g-1}px,${LINE} ${g-1}px)`:h;
   }
+  function ruleSize(kind,scale=1){const g=ruleGap(kind,scale);if(!g)return '';return kind.startsWith('grid')?`${g}px ${g}px,${g}px ${g}px`:`100% ${g}px`}
   function applyPageLook(){
     const p=curPage();if(!main)return;
     if(p&amp;&amp;p.rules===undefined&amp;&amp;data.pageDefault?.rules&amp;&amp;!p.content?.replace(/&lt;[^&gt;]+&gt;/g,'').trim())p.rules=data.pageDefault.rules; // new page takes the default
     const rules=p?.rules||'none',color=p?.pageColor||'';
-    main.style.backgroundColor=color;main.style.backgroundImage=ruleCss(rules);
+    main.style.backgroundColor=color;main.style.backgroundImage=ruleCss(rules);main.style.backgroundSize=ruleSize(rules);
     if(rules!=='none'){const top=Math.round(editor.getBoundingClientRect().top-main.getBoundingClientRect().top+main.scrollTop);main.style.backgroundPosition=`0 ${top}px`}else main.style.backgroundPosition='';
     main.classList.toggle('nh-look',!!(color||rules!=='none'));
   }
   function buildPagePop(){
     const p=curPage()||{},rules=p.rules||'none',color=p.pageColor||'';
     pagePop.innerHTML='&lt;div class="pop-title"&gt;Page color&lt;/div&gt;&lt;div class="row colors"&gt;'+COLORS.map(c=&gt;`&lt;button data-color="${c[1]}" title="${c[0]}" class="${c[1]===color?'cur':''}" style="background:${c[1]||'#fff'}"&gt;${c[1]?'':'∅'}&lt;/button&gt;`).join('')+'&lt;/div&gt;'+
-      '&lt;div class="pop-title"&gt;Rule lines&lt;/div&gt;&lt;div class="rules"&gt;'+RULES.map(r=&gt;`&lt;button data-rules="${r[0]}" class="${r[0]===rules?'cur':''}" role="menuitem"&gt;&lt;span class="pv" style="background-image:${ruleCss(r[0],.22).replace(/"/g,"'")};background-size:auto"&gt;&lt;/span&gt;${r[1]}&lt;/button&gt;`).join('')+'&lt;/div&gt;&lt;hr&gt;'+
+      '&lt;div class="pop-title"&gt;Rule lines&lt;/div&gt;&lt;div class="rules"&gt;'+RULES.map(r=&gt;`&lt;button data-rules="${r[0]}" class="${r[0]===rules?'cur':''}" role="menuitem"&gt;&lt;span class="pv" style="background-image:${ruleCss(r[0],.22).replace(/"/g,"'")};background-size:${ruleSize(r[0],.22)}"&gt;&lt;/span&gt;${r[1]}&lt;/button&gt;`).join('')+'&lt;/div&gt;&lt;hr&gt;'+
       `&lt;label class="ck"&gt;&lt;input type="checkbox" id="rulesDefault" ${data.pageDefault?.rules&amp;&amp;data.pageDefault.rules!=='none'?'checked':''}&gt; Always create pages with these rule lines&lt;/label&gt;`;
     pagePop.querySelector('#rulesDefault').onchange=e=&gt;{
       if(e.target.checked){data.sections.forEach(s=&gt;(s.pages||[]).forEach(pg=&gt;{if(pg.rules===undefined)pg.rules='none'}));data.pageDefault={rules:(curPage()?.rules||'college')};if(curPage()&amp;&amp;(!curPage().rules||curPage().rules==='none')){curPage().rules=data.pageDefault.rules;applyPageLook()}}
