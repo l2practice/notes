@@ -2,7 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script>try { var _ok = sessionStorage.getItem('nt-unlocked') === '1', _t = +localStorage.getItem('nt-unlocked-at') || 0; if (!_ok && !(_t && Date.now() - _t < 4 * 3600 * 1000 && Date.now() >= _t)) document.documentElement.classList.add('locked'); } catch (e) { document.documentElement.classList.add('locked'); }</script>
+    <script>/* Start: a fresh window (the installed app, or the address typed in) shows the sign-in screen. With a sign-in
+       still valid, it shows "Verifying…" on that screen, then the workspace chooser. A reload keeps the window where it was. */
+    try { var _ss = sessionStorage, _ok = _ss.getItem('nt-unlocked') === '1', _t = +localStorage.getItem('nt-unlocked-at') || 0,
+      _valid = _ok || (_t && Date.now() - _t < 4 * 3600 * 1000 && Date.now() >= _t), _launch = !_ss.getItem('nt-win') && !document.referrer;
+      _ss.setItem('nt-win', '1'); window.__ntLaunch = _launch;
+      if (_launch && /[?&]tab=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);   // an app installed from a ?tab= address still starts at the chooser
+      if (!_valid) document.documentElement.classList.add('locked'); else if (_launch) document.documentElement.classList.add('locked', 'verifying');
+    } catch (e) { document.documentElement.classList.add('locked'); }</script>
+    <link rel="manifest" href="manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="icon.svg" />
@@ -15,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-theme-v67" />
+    <meta name="app-build" content="2026-12-27-onerow-v69" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1134,6 +1142,7 @@
   <body>
     <div class="lock" id="lockScreen" role="dialog" aria-modal="true" aria-label="Sign in">
       <div class="lk-bg" aria-hidden="true"></div>
+      <div class="lk-verify" role="status" aria-live="polite"><i class="lk-spin" aria-hidden="true"></i><b>Verifying your session…</b><small>Checking your sign-in and Google Drive</small></div>
       <header class="lk-nav">
         <div class="lk-brand">Note-taking <span>Platform</span></div>
         <nav class="lk-info" aria-label="Weather, location and time">
@@ -8518,6 +8527,124 @@ header.top .nbx-save .nbi{width:16px;height:16px;vertical-align:-3px}
 })();
 &lt;/script&gt;
 
+&lt;!-- Note House patch v48: the Home button becomes Switch. Note Hub shows a menu to move between Note Hub,
+     Notebooks and Mind maps; the iPad and phone bars get the same button. --&gt;
+&lt;style&gt;#nhHomeBtn svg{width:16px;height:16px}&lt;/style&gt;
+&lt;script&gt;
+(function(){
+  if (window.parent === window) return;
+  const SW = '&lt;svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"&gt;&lt;rect x="3.5" y="3.5" width="7" height="7" rx="2"/&gt;&lt;rect x="13.5" y="3.5" width="7" height="7" rx="2"/&gt;&lt;rect x="3.5" y="13.5" width="7" height="7" rx="2"/&gt;&lt;rect x="13.5" y="13.5" width="7" height="7" rx="2"/&gt;&lt;/svg&gt;';
+  const o = location.origin, target = o &amp;&amp; o !== 'null' ? o : '*';
+  let lastBtn = null;
+  function ask(from){
+    try { storeCurrent(); } catch (e) {}
+    try { queueSave(); } catch (e) {}
+    const r = (from || document.getElementById('nhHomeBtn')).getBoundingClientRect();
+    try { window.parent.postMessage({ type: 'notehouse:switch', rect: { left: r.left, top: r.top, bottom: r.bottom } }, target); } catch (e) {}
+  }
+  const old = document.getElementById('nhHomeBtn');
+  if (old){
+    const b = old.cloneNode(false); b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.setAttribute('aria-label', 'Switch workspace');
+    b.innerHTML = SW + '&lt;span&gt;Switch&lt;/span&gt;'; old.replaceWith(b);
+    b.addEventListener('click', () =&gt; ask(lastBtn &amp;&amp; lastBtn.isConnected &amp;&amp; lastBtn.offsetParent ? lastBtn : b));
+  }
+  // the iPad and phone bars call #nhHomeBtn; give their buttons the same icon and remember which one was tapped
+  function fix(){
+    document.querySelectorAll('#nhiBar [data-a="home"], .nhp-bar [data-a="home"]').forEach(x =&gt; {
+      if (x.dataset.sw) return; x.dataset.sw = '1'; x.innerHTML = SW; x.title = 'Switch workspace'; x.setAttribute('aria-label', 'Switch workspace');
+      x.addEventListener('pointerdown', () =&gt; { lastBtn = x; }, true);
+    });
+  }
+  fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: false });
+  setTimeout(fix, 1000);
+  try { const f = menuDefinitions.file[0][0]; if (f &amp;&amp; f.action === 'return-library') f.label = 'Switch workspace…'; } catch (e) {}
+})();
+&lt;/script&gt;
+
+&lt;!-- Note House patch v49: one row less on the computer. The title bar (File … AI Assistant, Save, Export PDF,
+     Settings) moves into the Home | Insert | View row. The seven menus sit behind one ☰ button, so the commands
+     that exist only there (Export to Word/Markdown, Print, Find and Replace, Page Versions, AI actions …) stay
+     one click away. The zoom and full-screen buttons of that row are left out: the same ones are on the status
+     bar, the View tab and the end of the Home tab. --&gt;
+&lt;style&gt;
+body:not(.nhi):not(.nhp) header.top{display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs &gt; .tool,body:not(.nhi):not(.nhp) .nbx-tabs &gt; .zsep{display:none!important}
+.nbx-tabs .nbx-left{display:flex;align-items:center;gap:8px;margin:0 14px 0 4px;flex:none}
+.nbx-tabs .nbx-left .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--aw-ink);letter-spacing:-.02em;white-space:nowrap}
+.nbx-tabs .nbx-left .brand .brand-mark,.nbx-tabs .nbx-left .brand img{width:26px!important;height:26px!important}
+.nbx-tabs .nbx-left #nhHomeBtn{margin:0;height:32px}
+.nbx-tabs .topright{display:flex;align-items:center;gap:8px;flex:none;margin-right:2px}
+.nbx-tabs .topright .tiny-btn:not(#settingsBtn),.nbx-tabs .topright .account{display:none!important}
+.nbx-tabs .topright button{border-radius:var(--aw-r-pill)!important}
+.nbx-tabs .topright button::after{display:none!important}
+.nbx-tabs .topright .nbx-save{height:34px!important;padding:0 16px!important;border:0;background:var(--aw-primary)!important;color:var(--aw-on-primary,#fff)!important;font:700 13px var(--aw-font)!important;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 12px rgba(46,154,124,.24)}
+.nbx-tabs .topright .nbx-save:hover{background:var(--aw-primary-hv)!important}
+.nbx-tabs .topright .nbx-save .nbi{width:15px;height:15px}
+.nbx-tabs .topright .nbx-pdf{height:34px!important;padding:0 16px!important;border:0;background:var(--aw-primary-dk)!important;color:#fff!important;font:700 13px var(--aw-font)!important}
+.nbx-tabs .topright .nbx-pdf:hover{background:#3d544c!important}
+.nbx-tabs .topright .nbx-saved{display:inline-flex!important;align-items:center;gap:4px;color:var(--aw-ink-3);font-size:12.5px;font-weight:600;white-space:nowrap}
+.nbx-tabs .topright .nbx-saved .nbi{width:14px;height:14px}
+.nbx-tabs .topright #settingsBtn{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;background:var(--aw-surface)!important;display:grid!important;place-items:center;border:1px solid var(--aw-border-2)!important}
+.nbx-tabs .topright #settingsBtn .nbi{width:18px;height:18px}
+.nbx-tabs .topright #driveStatus{display:inline-flex!important;align-items:center;height:30px!important;padding:0 10px!important;border:0;background:none!important;color:var(--aw-ink-3)!important;font:500 12.5px var(--aw-font)!important;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.nbx-tabs .topright #driveStatus:hover{color:var(--aw-ink)!important}
+.nbx-tabs .nbx-left #nhHomeBtn{border-radius:var(--aw-r-pill)!important;padding:0 11px 0 9px!important;color:var(--aw-ink)!important;font:600 13px var(--aw-font)!important;border:1px solid var(--aw-border)!important;background:var(--aw-surface)!important}
+.nbx-tabs .nbx-left #nhHomeBtn::after{display:none!important}
+.nbx-tabs .nbx-menu-btn{width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--nb-ic,#2c7a66);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.nbx-tabs .nbx-menu-btn:hover,.nbx-tabs .nbx-menu-btn[aria-expanded="true"]{background:var(--aw-surface-2)}
+.nbx-tabs .nbx-menu-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.nbx-tabs .nbx-menu-btn::after{display:none!important}
+/* the seven menus, as a short list under ☰ */
+nav.menu-bar.nbx-menu-panel{position:fixed;z-index:1000;display:flex!important;flex-direction:column;align-items:stretch;gap:1px;width:200px;height:auto!important;min-width:0;flex:none;overflow:visible;
+  padding:6px;background:var(--aw-surface,#fff);border:1px solid var(--aw-border);border-radius:14px;box-shadow:0 14px 34px rgba(40,52,48,.16)}
+nav.menu-bar.nbx-menu-panel[hidden]{display:none!important}
+nav.menu-bar.nbx-menu-panel .menu-trigger{justify-content:space-between;display:flex!important;align-items:center;height:36px!important;width:100%;text-align:left;border-radius:9px!important;padding:0 12px!important}
+nav.menu-bar.nbx-menu-panel .menu-trigger::after{content:"›";font-size:16px;color:var(--aw-ink-3)}
+nav.menu-bar.nbx-menu-panel hr{border:0;border-top:1px solid var(--aw-border-2);margin:4px 2px}
+nav.menu-bar.nbx-menu-panel .nbx-imp{all:unset;box-sizing:border-box;display:flex;align-items:center;height:34px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:550;color:var(--aw-ink-2);cursor:pointer}
+nav.menu-bar.nbx-menu-panel .nbx-imp:hover{background:var(--aw-surface-2)}
+@media (max-width:1180px){.nbx-tabs .nbx-left .brand .bn{display:none}.nbx-tabs .topright #driveStatus{max-width:120px}}
+@media (max-width:980px){.nbx-tabs .topright .nbx-pdf{display:none!important}}
+&lt;/style&gt;
+&lt;script&gt;
+(function(){
+  const head = document.querySelector('header.top'), tabs = document.querySelector('.nbx-tabs');
+  if (!head || !tabs) return;
+  const brand = head.querySelector('.brand'), right = head.querySelector('.topright'), nav = head.querySelector('nav.menu-bar');
+  // the brand: Switch (inside the app) + logo + name
+  const left = document.createElement('div'); left.className = 'nbx-left';
+  const sw = document.getElementById('nhHomeBtn'); if (sw) left.append(sw);
+  if (brand){ [...brand.childNodes].forEach(n =&gt; { if (n.nodeType === 3 &amp;&amp; n.nodeValue.trim()){ const s = document.createElement('span'); s.className = 'bn'; s.textContent = n.nodeValue.trim(); n.replaceWith(s); } }); left.append(brand); }
+  tabs.prepend(left);
+  // the right side: sync state, Saved, Save, Export PDF, ☰, Settings
+  const zoom = tabs.querySelector('.tool');
+  if (right) tabs.insertBefore(right, zoom || null);
+  const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'nbx-menu-btn'; mb.title = 'All menus: File, Edit, View, Insert, Format, Tools, AI'; mb.setAttribute('aria-label', 'Menus'); mb.setAttribute('aria-expanded', 'false');
+  mb.innerHTML = '&lt;svg viewBox="0 0 24 24" aria-hidden="true"&gt;&lt;path d="M4 6.5h16M4 12h16M4 17.5h16"/&gt;&lt;/svg&gt;';
+  const set = right &amp;&amp; right.querySelector('#settingsBtn'); if (set) right.insertBefore(mb, set); else if (right) right.append(mb);
+  // the menus: a short list that opens under ☰; each menu opens beside it
+  if (nav){
+    nav.classList.add('nbx-menu-panel'); nav.hidden = true; document.body.append(nav);
+    const imp = [['markdownImportBtn', 'Import Markdown / ZIP…'], ['oneNoteBtn', 'Import OneNote…']].map(([id, label]) =&gt; document.getElementById(id) &amp;&amp; `&lt;button type="button" class="nbx-imp" data-click="${id}"&gt;${label}&lt;/button&gt;`).filter(Boolean).join('');
+    if (imp) nav.insertAdjacentHTML('beforeend', '&lt;hr&gt;' + imp);
+    nav.addEventListener('click', e =&gt; { const b = e.target.closest('[data-click]'); if (b){ hide(); const t = document.getElementById(b.dataset.click); if (t) t.click(); } });
+    const place = () =&gt; { const r = mb.getBoundingClientRect(); nav.style.top = (r.bottom + 6) + 'px'; nav.style.left = Math.max(8, Math.min(r.right - 200, innerWidth - 208)) + 'px'; };
+    function show(){ place(); nav.hidden = false; mb.setAttribute('aria-expanded', 'true'); }
+    function hide(){ nav.hidden = true; mb.setAttribute('aria-expanded', 'false'); }
+    mb.addEventListener('click', () =&gt; { if (nav.hidden) show(); else { try { closeMenus(); } catch (e) {} hide(); } });
+    // a menu opens to the left of the list (the list sits at the right edge of the window)
+    nav.querySelectorAll('[data-main-menu]').forEach(t =&gt; t.addEventListener('click', () =&gt; {
+      const m = document.getElementById('menuPopup'); if (!m || m.hidden) return;
+      const r = nav.getBoundingClientRect(), tr = t.getBoundingClientRect(), w = m.offsetWidth;
+      m.style.left = Math.max(8, r.left - w - 6) + 'px'; m.style.top = Math.max(8, Math.min(tr.top - 6, innerHeight - m.offsetHeight - 8)) + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto';
+    }));
+    if (typeof closeMenus === 'function'){ const prev = closeMenus; closeMenus = function(){ const out = prev.apply(this, arguments); hide(); return out; }; }
+    document.addEventListener('pointerdown', e =&gt; { if (!nav.hidden &amp;&amp; !e.target.closest('.menu-bar,.menu-popup,.menu-submenu,.nbx-menu-btn')) hide(); }, true);
+    addEventListener('resize', () =&gt; { if (!nav.hidden) place(); });
+  }
+})();
+&lt;/script&gt;
+
 &lt;/body&gt;&lt;/html&gt;
 </textarea>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
 function textStylePrompt(){const font=prompt('Font family',getComputedStyle(editor).fontFamily.split(',')[0].replaceAll('"',''));if(!font)return;editor.focus();document.execCommand('fontName',false,font);storeCurrent(false)}
@@ -9011,7 +9138,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         try { sessionStorage.setItem('nt-unlocked', '1'); } catch (er) {}
         try { localStorage.setItem('nt-unlocked-at', String(Date.now())); } catch (er) {}
         input.value = ''; document.documentElement.classList.remove('locked');
-        try { if (typeof renderLibrary === 'function'){ libView = 'home'; renderLibrary(); window.scrollTo({ top: 0 }); } if (/[?&]tab=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch (er) {}   // signing in always lands on Home
+        try { if (typeof renderLibrary === 'function'){ libView = 'home'; renderLibrary(); window.scrollTo({ top: 0 }); } if (window.ntShowLauncher) window.ntShowLauncher(); if (/[?&]tab=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.hash); } catch (er) {}   // signing in always lands on Home
         const f = window.__afterUnlock; window.__afterUnlock = null; if (f) f();
       };
       // the Google Drive session ended: after the password, Unlock turns into "Reconnect with Google" (the same as signing in)
@@ -15066,6 +15193,7 @@ body.thumb-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
     document.getElementById('mindmapHost').appendChild(f);
   }
   function openHere(){ if (libView !== 'mindmap') before = libView || 'home'; mount(); libView = 'mindmap'; renderLibrary(); }
+  window.mindmapOpenHere = openHere;
   function openNew(){ window.open(MM_URL, '_blank', 'noopener'); }
   // the same question as Notebooks: here, or in a new tab
   function mindmapChoice(anchor){
@@ -15154,6 +15282,167 @@ body.thumb-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
   const mo = new MutationObserver(apply);
   ['notehouseView', 'mindmapView'].forEach(id => { const v = document.getElementById(id); if (v) mo.observe(v, { attributes: true, attributeFilter: ['class'] }); });
   apply();
+})();
+</script>
+
+<!-- Start and switch: after signing in (or "Verifying…" when the sign-in is still valid) a chooser offers
+     Note Hub, Notebooks and Mind maps. Inside each one, a Switch button moves between the three. -->
+<style>
+html.verifying .lk-dock,html.verifying .lk-explore{visibility:hidden}
+.lk-verify{display:none}
+html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:rgba(12,10,9,.28);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#fff;text-align:center;animation:lkvIn .25s ease}
+.lk-verify b{font-size:17px;font-weight:650;letter-spacing:.01em}
+.lk-verify small{font-size:13px;opacity:.78}
+.lk-spin{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;animation:lkvSpin .85s linear infinite;margin-bottom:6px}
+@keyframes lkvSpin{to{transform:rotate(360deg)}}
+@keyframes lkvIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.lk-spin{animation-duration:2.4s}}
+
+#ntLaunch{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;
+  background:radial-gradient(1200px 600px at 20% 0%,#fdf1e2 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#e9f5ef 0%,transparent 60%),#fbf7ef;
+  font-family:var(--font-ui,system-ui,sans-serif);color:#2b2a27;animation:lkvIn .2s ease}
+#ntLaunch[hidden]{display:none}
+#ntLaunch .nl-in{width:min(980px,100%)}
+#ntLaunch .nl-head{display:flex;align-items:center;gap:14px;margin:0 4px 26px}
+#ntLaunch .nl-head img{width:46px;height:46px;border-radius:13px}
+#ntLaunch h1{margin:0;font-size:26px;font-weight:750;letter-spacing:-.02em}
+#ntLaunch .nl-head p{margin:3px 0 0;color:#77706a;font-size:14.5px}
+#ntLaunch .nl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+#ntLaunch .nl-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:22px 22px 20px;border-radius:22px;background:#fff;
+  border:1px solid #efe6d6;box-shadow:0 1px 2px rgba(60,45,20,.05),0 8px 24px rgba(60,45,20,.06);transition:transform .15s,box-shadow .15s,border-color .15s}
+#ntLaunch .nl-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(60,45,20,.06),0 16px 36px rgba(60,45,20,.11)}
+#ntLaunch .nl-card:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+#ntLaunch .nl-card .nl-ic{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;margin-bottom:10px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 6px 14px var(--sh)}
+#ntLaunch .nl-card .nl-ic svg{width:31px;height:31px;fill:none;stroke:#fffcf5;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#ntLaunch .nl-card b{font-size:18px;font-weight:700}
+#ntLaunch .nl-card small{font-size:13.5px;line-height:1.45;color:#7a736c}
+#ntLaunch .nl-card .nl-go{margin-top:12px;font-size:13px;font-weight:650;color:var(--c)}
+.nl-hub{--c:#c9573f;--c1:#E5806A;--c2:#C9573F;--sh:rgba(201,87,63,.28)}
+.nl-notebooks{--c:#2e9a7c;--c1:#5BBF9B;--c2:#2E9A7C;--sh:rgba(46,154,124,.28)}
+.nl-mindmap{--c:#6e4bc4;--c1:#A07FE6;--c2:#6E4BC4;--sh:rgba(110,75,196,.28)}
+@media (max-width:760px){#ntLaunch{align-items:flex-start;padding:28px 16px}#ntLaunch .nl-grid{grid-template-columns:1fr;gap:12px}
+  #ntLaunch .nl-card{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px;padding:16px}#ntLaunch .nl-card .nl-ic{margin:0;width:50px;height:50px}
+  #ntLaunch .nl-card .nl-t{flex:1;min-width:0}#ntLaunch .nl-card .nl-go{display:none}}
+#ntLaunch .nl-t{display:flex;flex-direction:column;gap:4px}
+
+#ntSwitch{position:fixed;z-index:1600;width:250px;padding:6px;border-radius:16px;background:#fff;border:1px solid #ece3d3;box-shadow:0 14px 40px rgba(40,30,15,.18);font-family:var(--font-ui,system-ui,sans-serif)}
+#ntSwitch[hidden]{display:none}
+#ntSwitch .ns-t{padding:7px 10px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8d867e}
+#ntSwitch button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:11px;cursor:pointer;font-size:14px;font-weight:600;color:#2b2a27}
+#ntSwitch button:hover,#ntSwitch button:focus-visible{background:#f6f0e5}
+#ntSwitch .ns-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(135deg,var(--c1),var(--c2));flex:none}
+#ntSwitch .ns-ic svg{width:17px;height:17px;fill:none;stroke:#fffcf5;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ntSwitch .ns-ck{margin-left:auto;width:16px;height:16px;fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+#ntSwitch button.cur .ns-ck{visibility:visible}
+#ntSwitch hr{border:0;border-top:1px solid #f0e8da;margin:5px 4px}
+#ntSwitch .ns-all{font-weight:550;color:#6d665f;font-size:13px}
+.nt-switch-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 9px;border:1px solid var(--line,#e4dccb);border-radius:999px;background:#fff;color:var(--ink,#15171c);font:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.nt-switch-btn:hover{background:#fbf3e4}
+.nt-switch-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lib-brand{position:relative}
+.lib-brand .nt-switch-btn{margin-left:auto;width:32px;height:32px;padding:0;justify-content:center}
+.lib-brand .nt-switch-btn span{display:none}
+@media (max-width:560px){#mindmapView .nt-switch-btn span{display:none}}
+</style>
+<div id="ntLaunch" hidden role="dialog" aria-modal="true" aria-labelledby="nlTitle">
+  <div class="nl-in">
+    <div class="nl-head"><img src="icon.svg" alt=""><div><h1 id="nlTitle">Welcome back</h1><p>Choose where you want to work.</p></div></div>
+    <div class="nl-grid">
+      <button type="button" class="nl-card nl-hub" data-go="hub"><span class="nl-ic" data-ic="hub"></span><span class="nl-t"><b>Note Hub</b><small>Your PDF library: read, annotate and write on pages.</small></span><span class="nl-go">Open Note Hub →</span></button>
+      <button type="button" class="nl-card nl-notebooks" data-go="notebooks"><span class="nl-ic" data-ic="notebooks"></span><span class="nl-t"><b>Notebooks</b><small>Sections and pages for typed and handwritten notes.</small></span><span class="nl-go">Open Notebooks →</span></button>
+      <button type="button" class="nl-card nl-mindmap" data-go="mindmap"><span class="nl-ic" data-ic="mindmap"></span><span class="nl-t"><b>Mind maps</b><small>Lay out ideas, topics and lesson plans visually.</small></span><span class="nl-go">Open Mind maps →</span></button>
+    </div>
+  </div>
+</div>
+<div id="ntSwitch" hidden role="menu" aria-label="Switch workspace"></div>
+<script>
+(() => {
+  const NOTE = '<rect x="6" y="3" width="13" height="18" rx="2.5"/><path d="M3.5 7.5h4.5M3.5 12h4.5M3.5 16.5h4.5"/><path d="M10.5 8h5M10.5 11.5h3.5"/>';
+  const IC = {
+    hub: '<path d="M13 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21H11"/><path d="M13 3v4a1.5 1.5 0 0 0 1.5 1.5H19"/><path d="M13 3l6 5.5V11"/><path d="M8 12h4M8 16h2.5"/><path d="m14 21 .9-3.3 4.6-4.6a1.6 1.6 0 0 1 2.3 2.3l-4.6 4.6Z"/>',
+    notebooks: NOTE + '<path d="M19 13.5h1.5v4H19"/>',
+    mindmap: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/><circle cx="19.5" cy="19" r="2"/><path d="m6 6.5 3.7 3.4M18 6.5l-3.7 3.4M6 17.5l3.7-3.4M18 17.5l-3.7-3.4"/>'
+  };
+  const NAME = { hub: 'Note Hub', notebooks: 'Notebooks', mindmap: 'Mind maps' };
+  const SW = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
+  const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
+  const H = document.documentElement, launch = document.getElementById('ntLaunch'), menu = document.getElementById('ntSwitch');
+  launch.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = svg(e.dataset.ic); });
+
+  const current = () => typeof libView === 'undefined' ? 'hub' : libView === 'notehouse' ? 'notebooks' : libView === 'mindmap' ? 'mindmap' : 'hub';
+  function go(k){
+    hideMenu(); launch.hidden = true;
+    try {
+      if (k === 'notebooks'){ mountNotehouse(); libView = 'notehouse'; renderLibrary(); }
+      else if (k === 'mindmap'){ if (window.mindmapOpenHere) window.mindmapOpenHere(); }
+      else { libView = 'home'; renderLibrary(); window.scrollTo({ top: 0 }); }
+    } catch (e) {}
+  }
+  function showLauncher(){
+    hideMenu(); launch.hidden = false;
+    const t = document.getElementById('nlTitle'), h = new Date().getHours();
+    t.textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  }
+  window.ntShowLauncher = showLauncher;
+  launch.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+
+  /* ---------- the Switch menu ---------- */
+  function openMenu(rect){
+    const cur = current();
+    menu.innerHTML = '<div class="ns-t">Switch to</div>' + ['hub', 'notebooks', 'mindmap'].map(k =>
+      `<button type="button" role="menuitemradio" aria-checked="${k === cur}" class="nl-${k}${k === cur ? ' cur' : ''}" data-go="${k}"><span class="ns-ic">${svg(k)}</span>${NAME[k]}<svg class="ns-ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`).join('') +
+      '<hr><button type="button" class="ns-all" data-all="1">All workspaces…</button>';
+    menu.hidden = false;
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    let x = rect ? rect.left : 12, y = rect ? rect.bottom + 6 : 56;
+    x = Math.max(8, Math.min(x, innerWidth - w - 8));
+    if (y + h > innerHeight - 8) y = Math.max(8, (rect ? rect.top : innerHeight) - h - 6);
+    menu.style.left = x + 'px'; menu.style.top = y + 'px';
+    const c = menu.querySelector('.cur') || menu.querySelector('button'); if (c) c.focus({ preventScroll: true });
+  }
+  function hideMenu(){ menu.hidden = true; }
+  window.ntOpenSwitch = openMenu;
+  menu.addEventListener('click', e => {
+    if (e.target.closest('[data-all]')){ showLauncher(); return; }
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    if (b.dataset.go === current()){ hideMenu(); return; }
+    go(b.dataset.go);
+  });
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.nt-switch-btn')) hideMenu(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) hideMenu(); });
+  addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') hideMenu(); }, 0));
+  const toggle = btn => { if (!menu.hidden){ hideMenu(); return; } openMenu(btn.getBoundingClientRect()); };
+  const mkBtn = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-switch-btn'; b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.innerHTML = SW + '<span>Switch</span>'; b.addEventListener('click', () => toggle(b)); return b; };
+
+  // Note Hub: next to the name in the sidebar
+  const brand = document.querySelector('.lib-brand'); if (brand) brand.append(mkBtn());
+  // Mind maps: Switch takes the place of "Back to Note Hub"
+  const back = document.getElementById('mmBack');
+  if (back){ const b = mkBtn(); b.id = 'mmBack'; back.replaceWith(b); }
+  // Notebooks runs in a frame that fills the window; its Switch button sends where it is
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'notehouse:switch') return;
+    const r = e.data.rect; if (!menu.hidden){ hideMenu(); return; }
+    openMenu(r ? { left: r.left, top: r.top, bottom: r.bottom } : null);
+  });
+
+  /* ---------- start ---------- */
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+  async function verify(){
+    const t0 = Date.now();
+    try {
+      // with the always-on connection, get a fresh Google Drive token now, so Drive is ready when the app opens
+      if (typeof driveLinked !== 'undefined' && driveLinked && typeof driveTokenValid === 'function' && !driveTokenValid() && typeof driveWorkerRenew === 'function')
+        await Promise.race([driveWorkerRenew(), sleep(6000)]);
+    } catch (e) {}
+    await sleep(Math.max(0, 900 - (Date.now() - t0)));
+    try { sessionStorage.setItem('nt-unlocked', '1'); } catch (e) {}
+    H.classList.remove('verifying', 'locked');
+    showLauncher();
+  }
+  if (H.classList.contains('verifying')) verify();
+  else if (window.__ntLaunch && !H.classList.contains('locked')) showLauncher();
 })();
 </script>
 

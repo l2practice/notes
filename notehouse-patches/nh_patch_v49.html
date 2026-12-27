@@ -1,0 +1,83 @@
+<!-- Note House patch v49: one row less on the computer. The title bar (File … AI Assistant, Save, Export PDF,
+     Settings) moves into the Home | Insert | View row. The seven menus sit behind one ☰ button, so the commands
+     that exist only there (Export to Word/Markdown, Print, Find and Replace, Page Versions, AI actions …) stay
+     one click away. The zoom and full-screen buttons of that row are left out: the same ones are on the status
+     bar, the View tab and the end of the Home tab. -->
+<style>
+body:not(.nhi):not(.nhp) header.top{display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs > .tool,body:not(.nhi):not(.nhp) .nbx-tabs > .zsep{display:none!important}
+.nbx-tabs .nbx-left{display:flex;align-items:center;gap:8px;margin:0 14px 0 4px;flex:none}
+.nbx-tabs .nbx-left .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--aw-ink);letter-spacing:-.02em;white-space:nowrap}
+.nbx-tabs .nbx-left .brand .brand-mark,.nbx-tabs .nbx-left .brand img{width:26px!important;height:26px!important}
+.nbx-tabs .nbx-left #nhHomeBtn{margin:0;height:32px}
+.nbx-tabs .topright{display:flex;align-items:center;gap:8px;flex:none;margin-right:2px}
+.nbx-tabs .topright .tiny-btn:not(#settingsBtn),.nbx-tabs .topright .account{display:none!important}
+.nbx-tabs .topright button{border-radius:var(--aw-r-pill)!important}
+.nbx-tabs .topright button::after{display:none!important}
+.nbx-tabs .topright .nbx-save{height:34px!important;padding:0 16px!important;border:0;background:var(--aw-primary)!important;color:var(--aw-on-primary,#fff)!important;font:700 13px var(--aw-font)!important;display:inline-flex;align-items:center;gap:7px;box-shadow:0 4px 12px rgba(46,154,124,.24)}
+.nbx-tabs .topright .nbx-save:hover{background:var(--aw-primary-hv)!important}
+.nbx-tabs .topright .nbx-save .nbi{width:15px;height:15px}
+.nbx-tabs .topright .nbx-pdf{height:34px!important;padding:0 16px!important;border:0;background:var(--aw-primary-dk)!important;color:#fff!important;font:700 13px var(--aw-font)!important}
+.nbx-tabs .topright .nbx-pdf:hover{background:#3d544c!important}
+.nbx-tabs .topright .nbx-saved{display:inline-flex!important;align-items:center;gap:4px;color:var(--aw-ink-3);font-size:12.5px;font-weight:600;white-space:nowrap}
+.nbx-tabs .topright .nbx-saved .nbi{width:14px;height:14px}
+.nbx-tabs .topright #settingsBtn{width:34px!important;height:34px!important;min-width:34px!important;padding:0!important;border-radius:50%!important;background:var(--aw-surface)!important;display:grid!important;place-items:center;border:1px solid var(--aw-border-2)!important}
+.nbx-tabs .topright #settingsBtn .nbi{width:18px;height:18px}
+.nbx-tabs .topright #driveStatus{display:inline-flex!important;align-items:center;height:30px!important;padding:0 10px!important;border:0;background:none!important;color:var(--aw-ink-3)!important;font:500 12.5px var(--aw-font)!important;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.nbx-tabs .topright #driveStatus:hover{color:var(--aw-ink)!important}
+.nbx-tabs .nbx-left #nhHomeBtn{border-radius:var(--aw-r-pill)!important;padding:0 11px 0 9px!important;color:var(--aw-ink)!important;font:600 13px var(--aw-font)!important;border:1px solid var(--aw-border)!important;background:var(--aw-surface)!important}
+.nbx-tabs .nbx-left #nhHomeBtn::after{display:none!important}
+.nbx-tabs .nbx-menu-btn{width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--nb-ic,#2c7a66);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.nbx-tabs .nbx-menu-btn:hover,.nbx-tabs .nbx-menu-btn[aria-expanded="true"]{background:var(--aw-surface-2)}
+.nbx-tabs .nbx-menu-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.nbx-tabs .nbx-menu-btn::after{display:none!important}
+/* the seven menus, as a short list under ☰ */
+nav.menu-bar.nbx-menu-panel{position:fixed;z-index:1000;display:flex!important;flex-direction:column;align-items:stretch;gap:1px;width:200px;height:auto!important;min-width:0;flex:none;overflow:visible;
+  padding:6px;background:var(--aw-surface,#fff);border:1px solid var(--aw-border);border-radius:14px;box-shadow:0 14px 34px rgba(40,52,48,.16)}
+nav.menu-bar.nbx-menu-panel[hidden]{display:none!important}
+nav.menu-bar.nbx-menu-panel .menu-trigger{justify-content:space-between;display:flex!important;align-items:center;height:36px!important;width:100%;text-align:left;border-radius:9px!important;padding:0 12px!important}
+nav.menu-bar.nbx-menu-panel .menu-trigger::after{content:"›";font-size:16px;color:var(--aw-ink-3)}
+nav.menu-bar.nbx-menu-panel hr{border:0;border-top:1px solid var(--aw-border-2);margin:4px 2px}
+nav.menu-bar.nbx-menu-panel .nbx-imp{all:unset;box-sizing:border-box;display:flex;align-items:center;height:34px;padding:0 12px;border-radius:9px;font-size:13px;font-weight:550;color:var(--aw-ink-2);cursor:pointer}
+nav.menu-bar.nbx-menu-panel .nbx-imp:hover{background:var(--aw-surface-2)}
+@media (max-width:1180px){.nbx-tabs .nbx-left .brand .bn{display:none}.nbx-tabs .topright #driveStatus{max-width:120px}}
+@media (max-width:980px){.nbx-tabs .topright .nbx-pdf{display:none!important}}
+</style>
+<script>
+(function(){
+  const head = document.querySelector('header.top'), tabs = document.querySelector('.nbx-tabs');
+  if (!head || !tabs) return;
+  const brand = head.querySelector('.brand'), right = head.querySelector('.topright'), nav = head.querySelector('nav.menu-bar');
+  // the brand: Switch (inside the app) + logo + name
+  const left = document.createElement('div'); left.className = 'nbx-left';
+  const sw = document.getElementById('nhHomeBtn'); if (sw) left.append(sw);
+  if (brand){ [...brand.childNodes].forEach(n => { if (n.nodeType === 3 && n.nodeValue.trim()){ const s = document.createElement('span'); s.className = 'bn'; s.textContent = n.nodeValue.trim(); n.replaceWith(s); } }); left.append(brand); }
+  tabs.prepend(left);
+  // the right side: sync state, Saved, Save, Export PDF, ☰, Settings
+  const zoom = tabs.querySelector('.tool');
+  if (right) tabs.insertBefore(right, zoom || null);
+  const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'nbx-menu-btn'; mb.title = 'All menus: File, Edit, View, Insert, Format, Tools, AI'; mb.setAttribute('aria-label', 'Menus'); mb.setAttribute('aria-expanded', 'false');
+  mb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
+  const set = right && right.querySelector('#settingsBtn'); if (set) right.insertBefore(mb, set); else if (right) right.append(mb);
+  // the menus: a short list that opens under ☰; each menu opens beside it
+  if (nav){
+    nav.classList.add('nbx-menu-panel'); nav.hidden = true; document.body.append(nav);
+    const imp = [['markdownImportBtn', 'Import Markdown / ZIP…'], ['oneNoteBtn', 'Import OneNote…']].map(([id, label]) => document.getElementById(id) && `<button type="button" class="nbx-imp" data-click="${id}">${label}</button>`).filter(Boolean).join('');
+    if (imp) nav.insertAdjacentHTML('beforeend', '<hr>' + imp);
+    nav.addEventListener('click', e => { const b = e.target.closest('[data-click]'); if (b){ hide(); const t = document.getElementById(b.dataset.click); if (t) t.click(); } });
+    const place = () => { const r = mb.getBoundingClientRect(); nav.style.top = (r.bottom + 6) + 'px'; nav.style.left = Math.max(8, Math.min(r.right - 200, innerWidth - 208)) + 'px'; };
+    function show(){ place(); nav.hidden = false; mb.setAttribute('aria-expanded', 'true'); }
+    function hide(){ nav.hidden = true; mb.setAttribute('aria-expanded', 'false'); }
+    mb.addEventListener('click', () => { if (nav.hidden) show(); else { try { closeMenus(); } catch (e) {} hide(); } });
+    // a menu opens to the left of the list (the list sits at the right edge of the window)
+    nav.querySelectorAll('[data-main-menu]').forEach(t => t.addEventListener('click', () => {
+      const m = document.getElementById('menuPopup'); if (!m || m.hidden) return;
+      const r = nav.getBoundingClientRect(), tr = t.getBoundingClientRect(), w = m.offsetWidth;
+      m.style.left = Math.max(8, r.left - w - 6) + 'px'; m.style.top = Math.max(8, Math.min(tr.top - 6, innerHeight - m.offsetHeight - 8)) + 'px'; m.style.right = 'auto'; m.style.bottom = 'auto';
+    }));
+    if (typeof closeMenus === 'function'){ const prev = closeMenus; closeMenus = function(){ const out = prev.apply(this, arguments); hide(); return out; }; }
+    document.addEventListener('pointerdown', e => { if (!nav.hidden && !e.target.closest('.menu-bar,.menu-popup,.menu-submenu,.nbx-menu-btn')) hide(); }, true);
+    addEventListener('resize', () => { if (!nav.hidden) place(); });
+  }
+})();
+</script>

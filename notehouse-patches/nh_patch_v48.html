@@ -1,0 +1,33 @@
+<!-- Note House patch v48: the Home button becomes Switch. Note Hub shows a menu to move between Note Hub,
+     Notebooks and Mind maps; the iPad and phone bars get the same button. -->
+<style>#nhHomeBtn svg{width:16px;height:16px}</style>
+<script>
+(function(){
+  if (window.parent === window) return;
+  const SW = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
+  const o = location.origin, target = o && o !== 'null' ? o : '*';
+  let lastBtn = null;
+  function ask(from){
+    try { storeCurrent(); } catch (e) {}
+    try { queueSave(); } catch (e) {}
+    const r = (from || document.getElementById('nhHomeBtn')).getBoundingClientRect();
+    try { window.parent.postMessage({ type: 'notehouse:switch', rect: { left: r.left, top: r.top, bottom: r.bottom } }, target); } catch (e) {}
+  }
+  const old = document.getElementById('nhHomeBtn');
+  if (old){
+    const b = old.cloneNode(false); b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.setAttribute('aria-label', 'Switch workspace');
+    b.innerHTML = SW + '<span>Switch</span>'; old.replaceWith(b);
+    b.addEventListener('click', () => ask(lastBtn && lastBtn.isConnected && lastBtn.offsetParent ? lastBtn : b));
+  }
+  // the iPad and phone bars call #nhHomeBtn; give their buttons the same icon and remember which one was tapped
+  function fix(){
+    document.querySelectorAll('#nhiBar [data-a="home"], .nhp-bar [data-a="home"]').forEach(x => {
+      if (x.dataset.sw) return; x.dataset.sw = '1'; x.innerHTML = SW; x.title = 'Switch workspace'; x.setAttribute('aria-label', 'Switch workspace');
+      x.addEventListener('pointerdown', () => { lastBtn = x; }, true);
+    });
+  }
+  fix(); new MutationObserver(fix).observe(document.body, { childList: true, subtree: false });
+  setTimeout(fix, 1000);
+  try { const f = menuDefinitions.file[0][0]; if (f && f.action === 'return-library') f.label = 'Switch workspace…'; } catch (e) {}
+})();
+</script>
