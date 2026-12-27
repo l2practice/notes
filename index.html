@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-account-v74" />
+    <meta name="app-build" content="2026-12-27-fullscreen-v75" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -15734,6 +15734,23 @@ body:not(.nhi):not(.nhp) .ribbon .toolbar-group.nbx-before-end{border-right:0!im
   if (v &amp;&amp; h &amp;&amp; v.classList.contains('cur') &amp;&amp; !document.body.matches('.nhi,.nhp')) h.click();
 })();
 &lt;/script&gt;
+
+&lt;!-- v51: full screen keeps the toolbar (computer); the rail's Help button (it did nothing) is removed --&gt;
+&lt;style&gt;
+body.fullscreen-mode:not(.nhi):not(.nhp) .ribbon{display:block!important}
+body.fullscreen-mode:not(.nhi):not(.nhp) .workspace{height:calc(100dvh - var(--nbx-above,190px))!important}
+body.fullscreen-mode #fullscreenBtn{color:var(--nb-primary,#2e9a7c)!important;background:var(--nb-primary-lt,#d5efe4)!important}
+&lt;/style&gt;
+&lt;script&gt;(function(){
+  document.querySelectorAll('.rail button[title="Help"]').forEach(b =&gt; b.remove());
+  const fs = document.getElementById('fullscreenBtn');
+  const label = () =&gt; { if (fs) fs.title = document.body.classList.contains('fullscreen-mode') ? 'Exit full screen (Esc)' : 'Full screen'; };
+  // the page fills what the toolbar leaves
+  const fit = () =&gt; { const w = document.querySelector('.workspace'); if (!w || !document.body.classList.contains('fullscreen-mode')) return; document.body.style.setProperty('--nbx-above', Math.round(w.getBoundingClientRect().top + scrollY) + 'px'); };
+  addEventListener('resize', () =&gt; requestAnimationFrame(fit));
+  new MutationObserver(() =&gt; requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  label(); new MutationObserver(label).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();&lt;/script&gt;
 
 &lt;/body&gt;&lt;/html&gt;
 </textarea>

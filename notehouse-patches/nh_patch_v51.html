@@ -1,0 +1,16 @@
+<!-- v51: full screen keeps the toolbar (computer); the rail's Help button (it did nothing) is removed -->
+<style>
+body.fullscreen-mode:not(.nhi):not(.nhp) .ribbon{display:block!important}
+body.fullscreen-mode:not(.nhi):not(.nhp) .workspace{height:calc(100dvh - var(--nbx-above,190px))!important}
+body.fullscreen-mode #fullscreenBtn{color:var(--nb-primary,#2e9a7c)!important;background:var(--nb-primary-lt,#d5efe4)!important}
+</style>
+<script>(function(){
+  document.querySelectorAll('.rail button[title="Help"]').forEach(b => b.remove());
+  const fs = document.getElementById('fullscreenBtn');
+  const label = () => { if (fs) fs.title = document.body.classList.contains('fullscreen-mode') ? 'Exit full screen (Esc)' : 'Full screen'; };
+  // the page fills what the toolbar leaves
+  const fit = () => { const w = document.querySelector('.workspace'); if (!w || !document.body.classList.contains('fullscreen-mode')) return; document.body.style.setProperty('--nbx-above', Math.round(w.getBoundingClientRect().top + scrollY) + 'px'); };
+  addEventListener('resize', () => requestAnimationFrame(fit));
+  new MutationObserver(() => requestAnimationFrame(fit)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  label(); new MutationObserver(label).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+})();</script>
