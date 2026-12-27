@@ -1,0 +1,29 @@
+<!-- Note House patch v50: fewer duplicate buttons on the computer (iPad and phone bars are unchanged).
+     Hidden, not removed, so shortcuts and the ☰ menus that use them keep working.
+     A Gemini: the ✦ beside the page stays; Home and View lose theirs.   B Sections/Pages: rail and ‹ stay.
+     C Full screen: the end of the Home tab stays.   D Zoom: the status bar stays.  (View is then empty, so its tab goes.)
+     E Quote, link, picture, table, marks, code: on the Insert tab only.   F/G Saved beside the page stays; the Save button goes (it saves by itself, Ctrl/⌘+S still works). -->
+<style>
+body:not(.nhi):not(.nhp) :is(#toolbarGemini,#quoteBtn,#linkBtn,#imageBtn,#tableBtn,#symbolBtn,#codeBtn,#insertMenuBtn){display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs [data-t="view"]{display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs .topright :is(.nbx-save,.nbx-saved){display:none!important}
+body:not(.nhi):not(.nhp) .toolbar-group.nbx-empty{display:none!important}
+body:not(.nhi):not(.nhp) .ribbon .toolbar-group.nbx-before-end{border-right:0!important}
+</style>
+<script>
+(function(){
+  // a group whose every button is hidden leaves an empty slot and a divider; hide the group too
+  const tidy = () => { document.querySelectorAll('.ribbon .toolbar-group').forEach(g => {
+    const kids = [...g.children].filter(c => !c.matches('.ribbon-sep,.sep,hr'));
+    const empty = kids.length > 0 && kids.every(c => getComputedStyle(c).display === 'none');
+    g.classList.toggle('nbx-empty', empty && !document.body.matches('.nhi,.nhp'));
+  });
+  // the group right before the end group (pushed to the right edge) needs no divider after it
+  document.querySelectorAll('.ribbon .nbx-before-end').forEach(g => g.classList.remove('nbx-before-end'));
+  document.querySelectorAll('.ribbon .toolbar-end').forEach(end => { let p = end.previousElementSibling; while (p && getComputedStyle(p).display === 'none') p = p.previousElementSibling; if (p && p.classList.contains('toolbar-group')) p.classList.add('nbx-before-end'); }); };
+  tidy(); setTimeout(tidy, 600); addEventListener('resize', () => setTimeout(tidy, 120));
+  // the View tab is gone on the computer: never leave it selected
+  const v = document.querySelector('.nbx-tabs [data-t="view"]'), h = document.querySelector('.nbx-tabs [data-t="home"]');
+  if (v && h && v.classList.contains('cur') && !document.body.matches('.nhi,.nhp')) h.click();
+})();
+</script>

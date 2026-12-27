@@ -23,7 +23,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-onerow-v69" />
+    <meta name="app-build" content="2026-12-27-dedupe-v70" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -8642,6 +8642,36 @@ nav.menu-bar.nbx-menu-panel .nbx-imp:hover{background:var(--aw-surface-2)}
     document.addEventListener('pointerdown', e =&gt; { if (!nav.hidden &amp;&amp; !e.target.closest('.menu-bar,.menu-popup,.menu-submenu,.nbx-menu-btn')) hide(); }, true);
     addEventListener('resize', () =&gt; { if (!nav.hidden) place(); });
   }
+})();
+&lt;/script&gt;
+
+&lt;!-- Note House patch v50: fewer duplicate buttons on the computer (iPad and phone bars are unchanged).
+     Hidden, not removed, so shortcuts and the ☰ menus that use them keep working.
+     A Gemini: the ✦ beside the page stays; Home and View lose theirs.   B Sections/Pages: rail and ‹ stay.
+     C Full screen: the end of the Home tab stays.   D Zoom: the status bar stays.  (View is then empty, so its tab goes.)
+     E Quote, link, picture, table, marks, code: on the Insert tab only.   F/G Saved beside the page stays; the Save button goes (it saves by itself, Ctrl/⌘+S still works). --&gt;
+&lt;style&gt;
+body:not(.nhi):not(.nhp) :is(#toolbarGemini,#quoteBtn,#linkBtn,#imageBtn,#tableBtn,#symbolBtn,#codeBtn,#insertMenuBtn){display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs [data-t="view"]{display:none!important}
+body:not(.nhi):not(.nhp) .nbx-tabs .topright :is(.nbx-save,.nbx-saved){display:none!important}
+body:not(.nhi):not(.nhp) .toolbar-group.nbx-empty{display:none!important}
+body:not(.nhi):not(.nhp) .ribbon .toolbar-group.nbx-before-end{border-right:0!important}
+&lt;/style&gt;
+&lt;script&gt;
+(function(){
+  // a group whose every button is hidden leaves an empty slot and a divider; hide the group too
+  const tidy = () =&gt; { document.querySelectorAll('.ribbon .toolbar-group').forEach(g =&gt; {
+    const kids = [...g.children].filter(c =&gt; !c.matches('.ribbon-sep,.sep,hr'));
+    const empty = kids.length &gt; 0 &amp;&amp; kids.every(c =&gt; getComputedStyle(c).display === 'none');
+    g.classList.toggle('nbx-empty', empty &amp;&amp; !document.body.matches('.nhi,.nhp'));
+  });
+  // the group right before the end group (pushed to the right edge) needs no divider after it
+  document.querySelectorAll('.ribbon .nbx-before-end').forEach(g =&gt; g.classList.remove('nbx-before-end'));
+  document.querySelectorAll('.ribbon .toolbar-end').forEach(end =&gt; { let p = end.previousElementSibling; while (p &amp;&amp; getComputedStyle(p).display === 'none') p = p.previousElementSibling; if (p &amp;&amp; p.classList.contains('toolbar-group')) p.classList.add('nbx-before-end'); }); };
+  tidy(); setTimeout(tidy, 600); addEventListener('resize', () =&gt; setTimeout(tidy, 120));
+  // the View tab is gone on the computer: never leave it selected
+  const v = document.querySelector('.nbx-tabs [data-t="view"]'), h = document.querySelector('.nbx-tabs [data-t="home"]');
+  if (v &amp;&amp; h &amp;&amp; v.classList.contains('cur') &amp;&amp; !document.body.matches('.nhi,.nhp')) h.click();
 })();
 &lt;/script&gt;
 
