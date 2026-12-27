@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-gallery-v73" />
+    <meta name="app-build" content="2026-12-27-account-v74" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1384,7 +1384,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
             </div>
           </div>
             <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">Google Calendar on the sign-in screen <span class="drive-badge" id="calBadge">Off</span></div>
-              <div class="drive-sub" id="calInfo">Shows your current (or next) event in the “Current event” box. It asks Google for read-only access to your calendar. Turn on the Google Calendar API in your Google Cloud project first.</div></div>
+              <div class="drive-sub" id="calInfo">Shows your current (or next) event in the “Current event” box. It asks Google for read-only access to your calendar, which can be on a different Google account from your library. Turn on the Google Calendar API in your Google Cloud project first.</div></div>
               <div class="drive-actions"><button class="btn" id="calToggle">Turn on</button></div></div>
             <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">Always-on connection <span class="drive-badge" id="wkBadge">Off</span></div>
               <div class="drive-sub" id="wkInfo">Keeps Google Drive connected without asking you to reconnect every hour. It uses a small free Google Apps Script that you create once — see apps-script/HUONG-DAN.md in the project.</div>
@@ -1771,6 +1771,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       if (!doc.driveFileId) throw fail('This PDF is not on Google Drive and not on this device, so it cannot be opened.');
       if (typeof driveLinked === 'undefined' || !driveLinked) throw fail('This PDF is only on Google Drive. Connect Google Drive in Settings to download it.');
       if (!driveTokenValid()){ try { driveReconnect(); } catch (e) {} throw fail('Google Drive needs to reconnect first — tap Reconnect at the top, then open the file again.'); }
+      if (!(await driveEnsureOwnerToken())) throw fail('Google Drive is signed in with a different Google account. Open Settings, tap Sync Now and choose the account your library is on.');
       let r; try { r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + doc.driveFileId + '?alt=media'); } catch (e) { throw fail('Could not reach Google Drive. Check the internet connection and try again.'); }
       if (!r.ok) throw fail(r.status === 404 ? 'This PDF is no longer on Google Drive.' : 'Google Drive refused the download (' + r.status + ').');
       const total = +r.headers.get('content-length') || doc.size || 0; let buf;
@@ -3826,12 +3827,37 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     /* ----- Google Calendar event on the sign-in screen (optional; asks for read-only calendar access) ----- */
     function calOn(){ try { return localStorage.getItem('nt-cal') === '1'; } catch (e) { return false; } }
+    let calToken = null, calTokenExp = 0;
+    try { const c = JSON.parse(localStorage.getItem('nt-cal-tok') || 'null'); if (c && c.e > Date.now()){ calToken = c.t; calTokenExp = c.e; } } catch (e) {}
+    const calTokenValid = () => !!calToken && Date.now() < calTokenExp;
+    async function calRequestToken(prompt){
+      await waitForGIS();
+      const cid = driveClientId(); if (!cid) throw new Error('no-client-id');
+      return new Promise((resolve, reject) => {
+        const client = google.accounts.oauth2.initTokenClient({
+          client_id: cid, scope: 'https://www.googleapis.com/auth/calendar.readonly',
+          callback: resp => {
+            if (!resp || !resp.access_token) return reject(new Error('no-token'));
+            calToken = resp.access_token; calTokenExp = Date.now() + (resp.expires_in || 3600) * 1000 - 60000;
+            try { localStorage.setItem('nt-cal-tok', JSON.stringify({ t: calToken, e: calTokenExp })); } catch (e) {}
+            resolve(calToken);
+          },
+          error_callback: () => reject(new Error('oauth-error'))
+        });
+        client.requestAccessToken({ prompt: prompt || '' });
+      });
+    }
+    window.calRequestToken = calRequestToken;
+    // the calendar's token lasts an hour: a tap on "Current event" renews it (a tap is needed for Google's window)
+    document.addEventListener('DOMContentLoaded', () => { const cell = document.getElementById('lkEvent'); const box = cell && cell.closest('.lk-cell'); if (!box) return;
+      box.addEventListener('click', async () => { if (!calOn() || calTokenValid()) return; try { await calRequestToken(''); await calRefresh(); } catch (e) {} });
+      if (calOn() && !calTokenValid()) box.title = 'Tap to refresh your calendar'; });
     function calShow(text){ try { localStorage.setItem('nt-cal-last', JSON.stringify({ text, t: Date.now() })); } catch (e) {} const el = document.getElementById('lkEvent'); if (el) el.textContent = text; }
     async function calRefresh(){
-      if (!calOn() || !driveTokenValid()) return;
+      if (!calOn() || !calTokenValid()) return;   // an expired calendar token keeps the last text; a tap on it renews
       const now = new Date(), q = 'singleEvents=true&orderBy=startTime&maxResults=8&timeMin=' + encodeURIComponent(new Date(now.getTime() - 12 * 3600000).toISOString()) + '&timeMax=' + encodeURIComponent(new Date(now.getTime() + 3 * 86400000).toISOString());
       try {
-        const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + q, { headers: { 'Authorization': 'Bearer ' + driveToken } });
+        const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + q, { headers: { 'Authorization': 'Bearer ' + calToken } });
         if (!r.ok){ calShow(r.status === 403 ? 'Calendar: allow access in Settings' : r.status === 401 ? 'Calendar: reconnect Google' : 'Calendar unavailable'); return; }
         const items = ((await r.json()).items || []).filter(e => e.status !== 'cancelled').map(e => {
           const allDay = !e.start.dateTime, st = new Date(e.start.dateTime || e.start.date + 'T00:00:00'), en = new Date(e.end.dateTime || e.end.date + 'T00:00:00');
@@ -3867,8 +3893,13 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       return new Promise((resolve, reject) => {
         const client = google.accounts.oauth2.initTokenClient({
           client_id: cid,
-          scope: 'https://www.googleapis.com/auth/drive.file' + (calOn() ? ' https://www.googleapis.com/auth/calendar.readonly' : ''),
-          callback: resp => {
+          scope: 'https://www.googleapis.com/auth/drive.file',   // Drive only: the calendar has its own token (it may be another Google account)
+          callback: async resp => {
+            if (resp && resp.access_token && !driveConnecting && !(await driveTokenOwnerOk(resp.access_token))){
+              try { google.accounts.oauth2.revoke(resp.access_token, () => {}); } catch (e) {}
+              toast('That is not the Google account your library is on (' + (localStorage.getItem('nt-owner-mail') || 'the one you linked') + '). Choose that account.');
+              reject(new Error('wrong-account')); return;
+            }
             if (resp && resp.access_token){ driveToken = resp.access_token; driveTokenExp = Date.now() + (resp.expires_in || 3600) * 1000 - 60000; driveLinked = true; driveLostNotified = false; drivePersist(); hideDriveBanner(); calRefresh(); resolve(driveToken); }
             else reject(new Error('no-token'));
           },
@@ -3876,6 +3907,29 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         });
         client.requestAccessToken({ prompt: prompt !== undefined ? prompt : (driveLinked ? '' : 'consent') });
       });
+    }
+    /* Is this access token for the Google account the library lives on? Asked once per token. */
+    let driveConnecting = false, driveOkToken = '';
+    async function driveTokenOwnerOk(tok){
+      const known = localStorage.getItem('nt-owner'); if (!known || !tok) return true;
+      if (tok === driveOkToken) return true;
+      try {
+        const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(permissionId)', { headers: { 'Authorization': 'Bearer ' + tok } });
+        if (!r.ok) return true;   // cannot tell: the Drive calls themselves will say
+        const id = ((await r.json()).user || {}).permissionId;
+        if (!id || id === known){ driveOkToken = tok; return true; }
+        return false;
+      } catch (e) { return true; }   // offline
+    }
+    /* A token for another Google account (left by an older version, which shared it with the calendar) is dropped
+       and a right one fetched; true when the token in hand is the owner's. */
+    async function driveEnsureOwnerToken(){
+      if (!driveTokenValid() || await driveTokenOwnerOk(driveToken)) return true;
+      driveToken = null; driveTokenExp = 0; drivePersist();
+      if (workerCfg() && await driveWorkerRenew() && await driveTokenOwnerOk(driveToken)) return true;
+      driveToken = null; driveTokenExp = 0; drivePersist();
+      setDriveUI('err', 'Google Drive is signed in with a different Google account. Tap "Sync Now" and choose ' + (localStorage.getItem('nt-owner-mail') || 'the account your library is on') + '.');
+      return false;
     }
     /* the Google account that first linked Drive on this browser is the owner: another account cannot unlock the app here */
     async function driveOwnerOk(setIt){
@@ -4299,6 +4353,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         if (!manual){ driveLost(); return; }
         try { await driveRequestToken(); } catch (e) { driveLost(); return; }   // the Sync Now tap is the user gesture
       }
+      if (!(await driveEnsureOwnerToken())) return;
       driveSyncing = true; driveProgOn = true;
       syncProgress(0, 0, 1, 'Connecting to Google Drive…');
       setDriveUI('busy', 'Syncing with Google Drive…');
@@ -4325,8 +4380,8 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       if (!driveClientId()){ driveSetupModal(true); return; }
       try {
         setDriveUI('busy', 'Opening the Google sign-in window…');
-        await driveRequestToken();
-        await driveOwnerOk(true);
+        driveConnecting = true; try { await driveRequestToken(); } finally { driveConnecting = false; }
+        await driveOwnerOk(true); driveOkToken = driveToken;
         setDriveUI('on', 'Signed in with Google. Running the first sync…');
         driveSyncing = false;
         await driveSyncNow(true);
@@ -4461,10 +4516,10 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     function calUI(){ const on = calOn(); $('#calBadge').textContent = on ? 'On' : 'Off'; $('#calBadge').className = 'drive-badge' + (on ? ' on' : ''); $('#calToggle').textContent = on ? 'Turn off' : 'Turn on'; }
     window.calUI = calUI;
     $('#calToggle').addEventListener('click', async () => {
-      if (calOn()){ try { localStorage.removeItem('nt-cal'); localStorage.removeItem('nt-cal-last'); } catch (e) {} const el = document.getElementById('lkEvent'); if (el) el.textContent = '—'; calUI(); toast('Calendar removed from the sign-in screen.'); return; }
+      if (calOn()){ try { if (calToken) google.accounts.oauth2.revoke(calToken, () => {}); } catch (e) {} calToken = null; calTokenExp = 0; try { localStorage.removeItem('nt-cal'); localStorage.removeItem('nt-cal-last'); localStorage.removeItem('nt-cal-tok'); } catch (e) {} const el = document.getElementById('lkEvent'); if (el) el.textContent = '—'; calUI(); toast('Calendar removed from the sign-in screen.'); return; }
       try { localStorage.setItem('nt-cal', '1'); } catch (e) {}
       calUI(); toast('Choose your Google account and allow calendar access…');
-      try { await driveRequestToken('consent'); await calRefresh(); toast('Calendar connected.'); } catch (e) { try { localStorage.removeItem('nt-cal'); } catch (er) {} calUI(); toast('Calendar was not connected.'); }
+      try { await calRequestToken('select_account consent'); await calRefresh(); toast('Calendar connected.'); } catch (e) { try { localStorage.removeItem('nt-cal'); } catch (er) {} calUI(); toast('Calendar was not connected.'); }
     });
     let wkLinking = false;
     $('#wkSave').addEventListener('click', () => {
