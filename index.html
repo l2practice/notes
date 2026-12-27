@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-syncfix-v72" />
+    <meta name="app-build" content="2026-12-27-gallery-v73" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -7822,46 +7822,107 @@ body.thumb-resizing{cursor:col-resize;user-select:none;-webkit-user-select:none}
 </script>
 
 <!-- Start and switch: after signing in (or "Verifying…" when the sign-in is still valid) a chooser offers
-     Note Hub, Notebooks and Mind maps. Inside each one, a Switch button moves between the three. -->
+     Note Hub, Notebooks and Mind maps. Inside each one, a Switch button moves between the three.
+     The chooser is a vanilla port of Fragma UI's Floating Gallery, the "Open" button uses its Optic glass,
+     and "Verifying…" uses its BrushLoop (all MIT License, Copyright (c) 2026 Fragma UI contributors). -->
 <style>
+/* ---------- Verifying… (BrushLoop) on the sign-in screen ---------- */
 html.verifying .lk-dock,html.verifying .lk-explore{visibility:hidden}
 .lk-verify{display:none}
-html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-direction:column;align-items:center;justify-content:center;gap:10px;
-  background:rgba(12,10,9,.28);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#fff;text-align:center;animation:lkvIn .25s ease}
-.lk-verify b{font-size:17px;font-weight:650;letter-spacing:.01em}
-.lk-verify small{font-size:13px;opacity:.78}
-.lk-spin{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.28);border-top-color:#fff;animation:lkvSpin .85s linear infinite;margin-bottom:6px}
-@keyframes lkvSpin{to{transform:rotate(360deg)}}
+html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inset:0;z-index:5;background:rgba(12,10,9,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:lkvIn .3s ease}
+.lk-verify .bl-card{display:grid;justify-items:center;gap:1.1em;padding:2.1em 2.6em 1.9em;border-radius:28px;background:#ffe7cc;color:#832009;box-shadow:0 24px 60px rgba(0,0,0,.35);
+  font:520 16px/1.3 "Inter",system-ui,sans-serif;letter-spacing:-.025em;text-align:center}
+.lk-verify .bl-visual{width:7.5em;aspect-ratio:1}
+.lk-verify .bl-visual svg{width:100%;display:block;animation:fgBrush 2.2s linear infinite}
+.lk-verify .bl-brush{animation:fgStroke 1.6s ease-in-out infinite}
+.lk-verify .bl-brush:last-child{animation-direction:reverse}
+.lk-verify b{font:italic 700 1.36em "Fraunces",Georgia,serif;letter-spacing:-.02em}
+.lk-verify small{font-size:.82em;opacity:.75;margin-top:-.5em}
+@keyframes fgBrush{to{transform:rotate(1turn)}}
+@keyframes fgStroke{0%{stroke-dasharray:4 258;stroke-dashoffset:0}50%{stroke-dasharray:155 258;stroke-dashoffset:-43}100%{stroke-dasharray:4 258;stroke-dashoffset:-258}}
 @keyframes lkvIn{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.lk-spin{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){.lk-verify *{animation:none!important}.lk-verify .bl-brush{stroke-dasharray:110 258}}
 
-#ntLaunch{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;
-  background:radial-gradient(1200px 600px at 20% 0%,#fdf1e2 0%,transparent 60%),radial-gradient(900px 500px at 100% 100%,#e9f5ef 0%,transparent 60%),#fbf7ef;
-  font-family:var(--font-ui,system-ui,sans-serif);color:#2b2a27;animation:lkvIn .2s ease}
+/* ---------- the chooser (Floating Gallery) ---------- */
+#ntLaunch{position:fixed;inset:0;z-index:1500;display:block;padding:0;background:#111020}
 #ntLaunch[hidden]{display:none}
-#ntLaunch .nl-in{width:min(980px,100%)}
-#ntLaunch .nl-head{display:flex;align-items:center;gap:14px;margin:0 4px 26px}
-#ntLaunch .nl-head img{width:46px;height:46px;border-radius:13px}
-#ntLaunch h1{margin:0;font-size:26px;font-weight:750;letter-spacing:-.02em}
-#ntLaunch .nl-head p{margin:3px 0 0;color:#77706a;font-size:14.5px}
-#ntLaunch .nl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-#ntLaunch .nl-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:22px 22px 20px;border-radius:22px;background:#fff;
-  border:1px solid #efe6d6;box-shadow:0 1px 2px rgba(60,45,20,.05),0 8px 24px rgba(60,45,20,.06);transition:transform .15s,box-shadow .15s,border-color .15s}
-#ntLaunch .nl-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(60,45,20,.06),0 16px 36px rgba(60,45,20,.11)}
-#ntLaunch .nl-card:focus-visible{outline:3px solid var(--c);outline-offset:3px}
-#ntLaunch .nl-card .nl-ic{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;margin-bottom:10px;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 6px 14px var(--sh)}
-#ntLaunch .nl-card .nl-ic svg{width:31px;height:31px;fill:none;stroke:#fffcf5;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-#ntLaunch .nl-card b{font-size:18px;font-weight:700}
-#ntLaunch .nl-card small{font-size:13.5px;line-height:1.45;color:#7a736c}
-#ntLaunch .nl-card .nl-go{margin-top:12px;font-size:13px;font-weight:650;color:var(--c)}
-.nl-hub{--c:#c9573f;--c1:#E5806A;--c2:#C9573F;--sh:rgba(201,87,63,.28)}
-.nl-notebooks{--c:#2e9a7c;--c1:#5BBF9B;--c2:#2E9A7C;--sh:rgba(46,154,124,.28)}
-.nl-mindmap{--c:#6e4bc4;--c1:#A07FE6;--c2:#6E4BC4;--sh:rgba(110,75,196,.28)}
-@media (max-width:760px){#ntLaunch{align-items:flex-start;padding:28px 16px}#ntLaunch .nl-grid{grid-template-columns:1fr;gap:12px}
-  #ntLaunch .nl-card{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px;padding:16px}#ntLaunch .nl-card .nl-ic{margin:0;width:50px;height:50px}
-  #ntLaunch .nl-card .nl-t{flex:1;min-width:0}#ntLaunch .nl-card .nl-go{display:none}}
-#ntLaunch .nl-t{display:flex;flex-direction:column;gap:4px}
+.fg-floatinggallery{--paper:#141417;--ink:#ffffff;--a:var(--fg-accent,#ceb4ff);color:var(--ink);width:100%;height:100%;container-type:size;position:relative;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,100%);justify-items:center;align-items:center;overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 90%,#594d8a,transparent 65%),#111020;font-family:"Inter",system-ui,sans-serif;animation:lkvIn .35s ease}
+.fg-floatinggallery *{box-sizing:border-box;min-width:0}
+.fg-floatinggallery .scenery{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-1;background:radial-gradient(#ff845c44 1px,transparent 1.2px) center/3.6cqw 3.6cqw;color:#ff845c36}
+.fg-floatinggallery .scenery svg{width:100%;height:100%;transform:scaleY(-1)}
+.fg-floatinggallery .signal{stroke:#ff845c;opacity:.76;stroke-linecap:round;stroke-width:2;stroke-dasharray:38 420;animation:FloatingGalleryPulse calc(6s / var(--fg-rate,1)) linear infinite}
+.fg-floatinggallery .fg-head{max-width:100%;padding-top:max(5cqh,20px)!important;text-align:center;font:540 min(3.33cqw,5.1cqh,32px)/1.22 var(--fg-sans,"Inter",system-ui,sans-serif);letter-spacing:-.025em;padding:0 1em}
+.fg-floatinggallery .fg-head small{display:block;font:700 .5em/1.2 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#ffffffa8;margin-bottom:.7em}
+.fg-floatinggallery .fg-head h1{margin:0;font:italic 500 1.15em/1.1 "Fraunces",Georgia,serif;letter-spacing:-.03em}
+.fg-floatinggallery section{position:relative;width:28em;display:grid;align-content:end;gap:.6em;font:540 min(3.33cqw,4cqh,32px)/1.22 var(--fg-sans,"Inter",system-ui,sans-serif);letter-spacing:-.025em;overflow-wrap:anywhere}
+.fg-floatinggallery button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.fg-floatinggallery :focus-visible{outline:.16em solid currentColor;outline-offset:.12em;box-shadow:0 0 0 .16em #888}
+.fg-floatinggallery small{font:700 .8em/1.2 ui-monospace,monospace;letter-spacing:.06em}
+.fg-floatinggallery strong{display:block;font-weight:800;line-height:1.02;letter-spacing:-.055em}
+.fg-floatinggallery .space{height:13.4em;position:relative;transform-style:preserve-3d;perspective:31em;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.fg-floatinggallery .space > button{position:absolute;inset:2.35em 9.4em;border-radius:.32em;padding:.22em;background:#f5f0e5;cursor:grab;
+  transform:rotateY(calc(var(--angle) + var(--shift,0deg))) translateZ(10em) rotateY(calc(-1 * (var(--angle) + var(--shift,0deg)))) rotateY(var(--tilt)) translateY(calc(var(--near,0) * -.25em));
+  box-shadow:0 .6em 1.2em #0a092e88,0 0 calc(var(--near,0) * 1.6em) var(--glow,#ceb4ff66);
+  transition:transform calc(760ms / var(--fg-rate,1)) var(--fg-curve,cubic-bezier(.2,.76,.19,1)),box-shadow .25s}
+.fg-floatinggallery .space[data-drag] > button{transition:none;cursor:grabbing}
+.fg-floatinggallery .caption{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.8em;row-gap:.15em;min-height:3em}
+.fg-floatinggallery .caption strong{font:italic 2.1em Georgia,serif;color:var(--a);animation:FloatingGalleryTitle calc(530ms / var(--fg-rate,1)) var(--fg-curve,cubic-bezier(.2,.76,.19,1))}
+.fg-floatinggallery .caption .t{font-size:.72em;color:#ffffffc4;line-height:1.35}
+.fg-floatinggallery .caption small{color:#ffffff9c;justify-self:end}
+/* the prints: one picture per workspace */
+.fg-floatinggallery .print{height:100%;width:100%;display:block;position:relative;overflow:hidden;background:linear-gradient(#ffc98c,#ff644a);isolation:isolate;border-radius:.12em}
+.fg-floatinggallery .print small{position:absolute;bottom:6%;left:7%;color:white;z-index:2}
+.fg-floatinggallery .print i{position:absolute}
+.fg-floatinggallery .print[data-print="0"] i:first-child{background:#fff3c5;width:54%;aspect-ratio:1;border-radius:50%;right:8%;top:9%}
+.fg-floatinggallery .print[data-print="0"] i+i{inset:23% 0 0;background:repeating-linear-gradient(90deg,#552930 0 3%,#ee5d38 3% 5%);clip-path:polygon(0 28%,55% 0,100% 37%,100% 100%,0 100%)}
+.fg-floatinggallery .print[data-print="0"] i:nth-child(3){background:#341e2f;clip-path:polygon(0 28%,55% 0,55% 47%,100% 25%,100% 100%,0 100%)}
+.fg-floatinggallery .print[data-print="1"]{background:#16145c}
+.fg-floatinggallery .print[data-print="1"] i{inset:15% 8%;border-radius:20% 80%;rotate:-45deg;background:linear-gradient(160deg,#b8feff,#367dff 35%,#3d0793 65%,#fda1dc);box-shadow:0 0 1em #15087255}
+.fg-floatinggallery .print[data-print="1"] i:first-child{translate:-27% 8%}
+.fg-floatinggallery .print[data-print="1"] i:last-of-type{translate:27% -8%}
+.fg-floatinggallery .print[data-print="2"]{background:#c7ed82}
+.fg-floatinggallery .print[data-print="2"] i{inset:8% 22%;border-radius:50%;rotate:32deg;background:repeating-linear-gradient(90deg,#094434 0 4%,transparent 4% 7%)}
+.fg-floatinggallery .print[data-print="2"] i+i{rotate:90deg}
+.fg-floatinggallery .print[data-print="2"] i:last-of-type{rotate:-32deg}
+.fg-floatinggallery .print[data-print="2"] small{color:#09271f}
+/* the workspace icon on each print, and the light that follows the pointer near a card */
+.fg-floatinggallery .print .fg-ic{position:absolute;right:7%;bottom:6%;width:2.1em;height:2.1em;border-radius:.5em;display:grid;place-items:center;z-index:2;background:#ffffffd9;color:var(--c);box-shadow:0 .15em .4em #0003}
+.fg-floatinggallery .print .fg-ic svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fg-floatinggallery .print::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),#ffffffb0,#ffffff00 58%);mix-blend-mode:soft-light;opacity:calc(var(--near,0) * .95);transition:opacity .2s}
+/* Open: Optic glass */
+.fg-floatinggallery .fg-open{position:relative;isolation:isolate;justify-self:center;margin-top:.55em;display:inline-flex;align-items:center;gap:.45em;padding:.5em 1.15em;border-radius:999px;font-size:.62em;font-weight:650;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 4px #09173355;transition:scale 120ms}
+.fg-floatinggallery .fg-open:active{scale:.95}
+.fg-floatinggallery .fg-open svg.arr{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fg-floatinggallery .fg-hint{margin:0;padding:0 1em max(3cqh,12px);pointer-events:none;text-align:center;font:500 min(1.6cqw,13px)/1.3 "Inter",system-ui,sans-serif;color:#ffffff7a}
+@media (hover:none){.fg-floatinggallery .fg-hint .k{display:none}}
+/* phones: the three workspaces stacked, one tap opens one */
+.fg-floatinggallery .fg-stack{display:none}
+@container (max-width:560px){
+  .fg-floatinggallery section,.fg-floatinggallery .fg-hint{display:none}
+  .fg-floatinggallery .fg-head{font-size:min(5.6cqw,24px)}
+  .fg-floatinggallery .fg-stack{grid-row:2;display:grid;gap:12px;width:100%;max-width:440px;padding:0 16px max(14px,env(safe-area-inset-bottom));align-self:center}
+  .fg-stack button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;border-radius:18px;text-align:left;
+    background:linear-gradient(135deg,#ffffff1c,#ffffff08);border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff2e,0 10px 26px -10px #05041a99;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .16s,background .2s;animation:fgRise .5s cubic-bezier(.2,.76,.19,1) both}
+  .fg-stack button:nth-child(2){animation-delay:.06s}.fg-stack button:nth-child(3){animation-delay:.12s}
+  .fg-stack button:active{transform:scale(.97);background:#ffffff26}
+  .fg-stack .print{width:min(26cqw,104px);height:auto;aspect-ratio:1;border-radius:12px;border:3px solid #f5f0e5;box-shadow:0 6px 14px #0a092e88}
+  .fg-stack .print .fg-ic{width:36%;height:36%;border-radius:28%;right:7%;bottom:7%}
+  .fg-stack .st-t{display:grid;gap:3px;min-width:0}
+  .fg-stack .st-t strong{font:italic 400 min(6.2cqw,26px)/1.05 Georgia,serif;letter-spacing:-.03em;color:var(--a)}
+  .fg-stack .st-t span{font:500 min(3.5cqw,14px)/1.35 "Inter",system-ui,sans-serif;color:#ffffffbf;letter-spacing:-.01em}
+  .fg-stack .st-go{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffffff1f;color:#fff}
+  .fg-stack .st-go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+}
+@container (max-width:560px) and (max-height:600px){.fg-floatinggallery .fg-stack{gap:8px}.fg-stack .print{width:min(20cqw,72px)}}
+@keyframes fgRise{from{opacity:0;transform:translateY(14px)}}
+}
+@keyframes FloatingGalleryTitle{from{opacity:0;transform:translateY(.4em)}}
+@keyframes FloatingGalleryPulse{to{stroke-dashoffset:-458}}
+@media (prefers-reduced-motion:reduce){.fg-floatinggallery *,.fg-floatinggallery *::before,.fg-floatinggallery *::after,.fg-floatinggallery{animation:none!important;transition:none!important}}
 
+/* ---------- Switch ---------- */
 #ntSwitch{position:fixed;z-index:1600;width:250px;padding:6px;border-radius:16px;background:#fff;border:1px solid #ece3d3;box-shadow:0 14px 40px rgba(40,30,15,.18);font-family:var(--font-ui,system-ui,sans-serif)}
 #ntSwitch[hidden]{display:none}
 #ntSwitch .ns-t{padding:7px 10px 5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8d867e}
@@ -7873,6 +7934,9 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
 #ntSwitch button.cur .ns-ck{visibility:visible}
 #ntSwitch hr{border:0;border-top:1px solid #f0e8da;margin:5px 4px}
 #ntSwitch .ns-all{font-weight:550;color:#6d665f;font-size:13px}
+.nl-hub{--c:#c9573f;--c1:#E5806A;--c2:#C9573F}
+.nl-notebooks{--c:#2e9a7c;--c1:#5BBF9B;--c2:#2E9A7C}
+.nl-mindmap{--c:#6e4bc4;--c1:#A07FE6;--c2:#6E4BC4}
 .nt-switch-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 9px;border:1px solid var(--line,#e4dccb);border-radius:999px;background:#fff;color:var(--ink,#15171c);font:inherit;font-size:13px;font-weight:600;cursor:pointer;flex:none}
 .nt-switch-btn:hover{background:#fbf3e4}
 .nt-switch-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -7882,13 +7946,16 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
 @media (max-width:560px){#mindmapView .nt-switch-btn span{display:none}}
 </style>
 <div id="ntLaunch" hidden role="dialog" aria-modal="true" aria-labelledby="nlTitle">
-  <div class="nl-in">
-    <div class="nl-head"><img src="icon.svg" alt=""><div><h1 id="nlTitle">Welcome back</h1><p>Choose where you want to work.</p></div></div>
-    <div class="nl-grid">
-      <button type="button" class="nl-card nl-hub" data-go="hub"><span class="nl-ic" data-ic="hub"></span><span class="nl-t"><b>Note Hub</b><small>Your PDF library: read, annotate and write on pages.</small></span><span class="nl-go">Open Note Hub →</span></button>
-      <button type="button" class="nl-card nl-notebooks" data-go="notebooks"><span class="nl-ic" data-ic="notebooks"></span><span class="nl-t"><b>Notebooks</b><small>Sections and pages for typed and handwritten notes.</small></span><span class="nl-go">Open Notebooks →</span></button>
-      <button type="button" class="nl-card nl-mindmap" data-go="mindmap"><span class="nl-ic" data-ic="mindmap"></span><span class="nl-t"><b>Mind maps</b><small>Lay out ideas, topics and lesson plans visually.</small></span><span class="nl-go">Open Mind maps →</span></button>
-    </div>
+  <div class="fg-floatinggallery">
+    <div class="scenery" aria-hidden="true"><svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor"></svg></div>
+    <header class="fg-head"><small id="nlHello">Good morning</small><h1 id="nlTitle">Where would you like to work?</h1></header>
+    <section>
+      <div class="space" id="nlSpace"></div>
+      <div class="caption" aria-live="polite" id="nlCap"></div>
+      <button type="button" class="fg-open" id="nlOpen"><span id="nlOpenTx">Open</span><svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </section>
+    <div class="fg-stack" id="nlStack" role="list"></div>
+    <p class="fg-hint" aria-hidden="true"><span class="k">← → to turn · Enter to open · </span>swipe or tap a side card</p>
   </div>
 </div>
 <div id="ntSwitch" hidden role="menu" aria-label="Switch workspace"></div>
@@ -7901,10 +7968,145 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
     mindmap: '<circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5" r="2"/><circle cx="19.5" cy="5" r="2"/><circle cx="4.5" cy="19" r="2"/><circle cx="19.5" cy="19" r="2"/><path d="m6 6.5 3.7 3.4M18 6.5l-3.7 3.4M6 17.5l3.7-3.4M18 17.5l-3.7-3.4"/>'
   };
   const NAME = { hub: 'Note Hub', notebooks: 'Notebooks', mindmap: 'Mind maps' };
+  // the gallery: each workspace with its picture (print), its accent on the dark scene and one line about it
+  const WS = [
+    { k: 'hub', print: 0, accent: '#ffb08a', glow: '#ff845c77', text: 'Your PDF library: read, annotate and write on pages.' },
+    { k: 'notebooks', print: 2, accent: '#9fe7bf', glow: '#7ee0b077', text: 'Sections and pages for typed and handwritten notes.' },
+    { k: 'mindmap', print: 1, accent: '#ceb4ff', glow: '#ceb4ff88', text: 'Lay out ideas, topics and lesson plans visually.' }
+  ];
   const SW = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
   const svg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
   const H = document.documentElement, launch = document.getElementById('ntLaunch'), menu = document.getElementById('ntSwitch');
-  launch.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = svg(e.dataset.ic); });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // BrushLoop inside "Verifying…"
+  const ver = document.querySelector('.lk-verify');
+  if (ver) ver.innerHTML = '<div class="bl-card"><div class="bl-visual" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round">' +
+    '<circle cx="50" cy="50" r="41" stroke="#ffb47b" stroke-width="6"/><circle class="bl-brush" cx="50" cy="50" r="41" stroke="#da390d" stroke-width="8" stroke-dasharray="138 258"/>' +
+    '<circle class="bl-brush" cx="50" cy="50" r="31" stroke="#972414" stroke-width="2" stroke-dasharray="64 195"/></svg></div><b>Verifying your session</b><small>Checking your sign-in and Google Drive…</small></div>';
+
+  /* ---------- the gallery ---------- */
+  const scene = launch.querySelector('.scenery svg');
+  scene.innerHTML = Array.from({ length: 9 }, (_, i) => `<path d="M-50 ${150 + i * 18} C 125 ${45 - i * 9} 420 ${520 - i * 15} 660 ${138 + i * 12}"/>`).join('') +
+    '<path class="signal" d="M-50 168 C125 36 420 505 660 150 M-50 240 C125 0 420 445 660 198"/>';
+  const space = document.getElementById('nlSpace'), cap = document.getElementById('nlCap'), openBtn = document.getElementById('nlOpen'), gal = launch.querySelector('.fg-floatinggallery');
+  space.innerHTML = WS.map((w, i) => `<button type="button" class="nl-${w.k}" data-i="${i}" aria-label="${NAME[w.k]}: ${w.text}"><span class="print" data-print="${w.print}" aria-hidden="true"><i></i><i></i><i></i><span class="fg-ic">${svg(w.k)}</span></span></button>`).join('');
+  const cards = [...space.children];
+  document.getElementById('nlStack').innerHTML = WS.map(w => `<button type="button" role="listitem" class="nl-${w.k}" data-go="${w.k}" style="--a:${w.accent}"><span class="print" data-print="${w.print}" aria-hidden="true"><i></i><i></i><i></i><span class="fg-ic">${svg(w.k)}</span></span><span class="st-t"><strong>${NAME[w.k]}</strong><span>${w.text}</span></span><span class="st-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>`).join('');
+  document.getElementById('nlStack').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+  let turn = 0;
+  const idx = () => ((turn % 3) + 3) % 3;
+  function paint(focus){
+    const index = idx(), w = WS[index];
+    cards.forEach((b, i) => {
+      b.style.setProperty('--angle', (i - turn) * 120 + 'deg');
+      b.style.setProperty('--tilt', [0, -30, 30][(i - index + 3) % 3] + 'deg');
+      b.style.setProperty('--glow', WS[i].glow);
+      b.setAttribute('aria-current', i === index ? 'true' : 'false');
+      b.tabIndex = i === index ? 0 : -1;
+    });
+    gal.style.setProperty('--a', w.accent);
+    cap.innerHTML = `<strong>${NAME[w.k]}</strong><small>0${index + 1} / 03</small><span class="t">${w.text}</span>`;
+    document.getElementById('nlOpenTx').textContent = 'Open ' + NAME[w.k];
+    if (focus) cards[index].focus({ preventScroll: true });
+  }
+  const rotate = (d, focus) => { turn += d; paint(focus); };
+  const openCurrent = () => go(WS[idx()].k);
+  // drag / swipe, as in the original: a sixth of the width turns by one
+  const drag = { id: -1, start: 0, dx: 0, width: 1 };
+  space.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || drag.id !== -1) return;
+    Object.assign(drag, { id: e.pointerId, start: e.clientX, dx: 0, width: space.getBoundingClientRect().width });
+    space.dataset.drag = 'yes';
+    (e.target.closest('button') || space).setPointerCapture(e.pointerId);
+  });
+  space.addEventListener('pointermove', e => {
+    if (drag.id !== e.pointerId) return;
+    drag.dx = (e.clientX - drag.start) / drag.width;
+    space.style.setProperty('--shift', Math.max(-115, Math.min(115, drag.dx * 270)) + 'deg');
+  });
+  function end(e){
+    if (drag.id !== e.pointerId) return;
+    drag.id = -1;
+    if (e.type === 'pointerup' && Math.abs(drag.dx) > 0.06) rotate(-Math.sign(drag.dx));
+    space.removeAttribute('data-drag'); space.style.removeProperty('--shift');
+  }
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => space.addEventListener(t, end));
+  // tap: a side card comes to the front; the front card opens
+  space.addEventListener('click', e => {
+    // the side prints sit behind the stage's plane, so a tap on them can reach the stage itself: find the print under the finger
+    const b = e.target.closest('button') || (e.detail ? cards.find(c => { const r = c.getBoundingClientRect(); return c.getAttribute('aria-current') !== 'true' && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }) : null);
+    if (!b) return;
+    if (e.detail && Math.abs(drag.dx) > 0.06){ drag.dx = 0; return; }
+    const i = +b.dataset.i, index = idx();
+    if (i === index) openCurrent(); else rotate(((i - index + 4) % 3) - 1, !e.detail);
+  });
+  launch.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); rotate(e.key === 'ArrowRight' ? 1 : -1, true); }
+    else if (e.key === 'Enter' && e.target === launch){ e.preventDefault(); openCurrent(); }
+  });
+  openBtn.addEventListener('click', openCurrent);
+  // near a card: its print lights up where the pointer is and it lifts a little
+  let raf = 0, px = 0, py = 0;
+  function near(){
+    raf = 0;
+    cards.forEach(b => {
+      const r = b.getBoundingClientRect(); if (!r.width) return;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.hypot(px - cx, py - cy);
+      const n = drag.id !== -1 || reduce.matches ? 0 : Math.max(0, Math.min(1, 1 - (d - r.width * .35) / (r.width * .9)));
+      b.style.setProperty('--near', n.toFixed(3));
+      b.style.setProperty('--gx', ((px - r.left) / r.width * 100).toFixed(1) + '%');
+      b.style.setProperty('--gy', ((py - r.top) / r.height * 100).toFixed(1) + '%');
+    });
+  }
+  gal.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(near); });
+  gal.addEventListener('pointerleave', () => cards.forEach(b => b.style.setProperty('--near', 0)));
+
+  /* ---------- Optic glass on "Open" (glint follows the pointer, a caustic ripple on press, a lens in Chromium) ---------- */
+  const lensMaps = new Map();
+  function lensMap(w, h, r){
+    const key = [w, h, r].join('/'); if (lensMaps.has(key)) return lensMaps.get(key);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true }), img = ctx.createImageData(w, h), bevel = Math.min(15, r * .72, w / 3, h / 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const u = x + .5 - w / 2, v = y + .5 - h / 2, a = Math.max(0, Math.abs(u) - w / 2 + r), b = Math.max(0, Math.abs(v) - h / 2 + r);
+      const d = Math.sqrt(a * a + b * b), f = Math.max(0, Math.min(1, (r - d) / bevel)), gain = (124 * Math.pow(1 - f, 2)) / Math.max(.01, d), i = 4 * (y * w + x);
+      img.data[i] = 128 - Math.sign(u) * a * gain; img.data[i + 1] = 128 - Math.sign(v) * b * gain; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); const url = c.toDataURL();
+    if (lensMaps.size >= 12) lensMaps.delete(lensMaps.keys().next().value); lensMaps.set(key, url); return url;
+  }
+  function optic(host, { tint = '#ffffff29', blur = 5, power = 32, liquid = true } = {}){
+    const id = 'optic' + Math.random().toString(36).slice(2, 8);
+    const pane = document.createElement('span'); pane.setAttribute('aria-hidden', 'true');
+    pane.style.cssText = 'position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:-1;' +
+      'background:radial-gradient(ellipse 48% 50% at var(--glint,28%) -15%,#ffffff8a,transparent),linear-gradient(152deg,#ffffff35,transparent 44%,#ffffff0c),' + tint + ';' +
+      'box-shadow:inset 1px 1.3px 1px #fffffff0,inset -1px -1px 1px #ffffffa6,inset 2px -2px 3px #fff5,inset -3px 3px 6px #fff2,0 2px 4px #1323481c,0 12px 23px -6px #101d4142;';
+    const base = 'blur(' + blur + 'px) saturate(155%)';
+    pane.style.webkitBackdropFilter = base; pane.style.backdropFilter = base;
+    let ripple = null;
+    if (liquid){ const clip = document.createElement('span'); clip.style.cssText = 'position:absolute;inset:0;overflow:hidden;border-radius:inherit'; ripple = document.createElement('span');
+      ripple.style.cssText = 'position:absolute;opacity:0;width:145%;aspect-ratio:1;background:radial-gradient(closest-side,#ffffff20 20%,transparent 54%,#e2ffff77 66%,#ffffff12 69%,transparent 79%)'; clip.append(ripple); pane.append(clip); }
+    host.prepend(pane);
+    let last = '';
+    function lens(){
+      const w = pane.offsetWidth, h = pane.offsetHeight; if (w < 4 || h < 4 || w * h > 400000 || !('chrome' in window) || !power) return;
+      const r = Math.min(w / 2, h / 2, parseFloat(getComputedStyle(host).borderTopLeftRadius) || 20), size = [w, h, r].join('/'); if (size === last) return; last = size;
+      let f = pane.querySelector('svg'); if (!f){ f = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); f.style.cssText = 'position:absolute;width:0;height:0'; pane.append(f); }
+      f.innerHTML = `<defs><filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="${lensMap(Math.round(w), Math.round(h), r)}" width="100%" height="100%" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="${power}" xChannelSelector="R" yChannelSelector="G"/></filter></defs>`;
+      pane.style.backdropFilter = base + ' url(#' + id + ')';
+    }
+    let timer = 0; new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(lens, 65); }).observe(pane);
+    host.addEventListener('pointermove', e => { if (reduce.matches) return; const b = host.getBoundingClientRect(); pane.style.setProperty('--glint', (100 * (e.clientX - b.left)) / b.width + '%'); });
+    let wave;
+    host.addEventListener('pointerdown', e => {
+      if (!ripple || reduce.matches || !ripple.animate) return;
+      const r = host.getBoundingClientRect(); wave && wave.cancel();
+      ripple.style.left = ((e.clientX - r.left) / r.width) * 100 + '%'; ripple.style.top = ((e.clientY - r.top) / r.height) * 100 + '%';
+      wave = ripple.animate([{ transform: 'translate(-50%,-50%) scale(.08)', opacity: .84 }, { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 0 }], { duration: 530, easing: 'cubic-bezier(.16,.67,.32,1)' });
+    });
+  }
+  optic(openBtn, { tint: '#ffffff1f', blur: 5 });
 
   const current = () => typeof libView === 'undefined' ? 'hub' : libView === 'notehouse' ? 'notebooks' : libView === 'mindmap' ? 'mindmap' : 'hub';
   function go(k){
@@ -7916,12 +8118,13 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
     } catch (e) {}
   }
   function showLauncher(){
-    hideMenu(); launch.hidden = false;
-    const t = document.getElementById('nlTitle'), h = new Date().getHours();
-    t.textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    hideMenu();
+    const h = new Date().getHours();
+    document.getElementById('nlHello').textContent = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    turn = Math.max(0, WS.findIndex(w => w.k === current())); paint(false);
+    launch.hidden = false; launch.tabIndex = -1; launch.focus({ preventScroll: true });
   }
   window.ntShowLauncher = showLauncher;
-  launch.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 
   /* ---------- the Switch menu ---------- */
   function openMenu(rect){
@@ -7950,13 +8153,9 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
   addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') hideMenu(); }, 0));
   const toggle = btn => { if (!menu.hidden){ hideMenu(); return; } openMenu(btn.getBoundingClientRect()); };
   const mkBtn = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-switch-btn'; b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.innerHTML = SW + '<span>Switch</span>'; b.addEventListener('click', () => toggle(b)); return b; };
-
-  // Note Hub: next to the name in the sidebar
   const brand = document.querySelector('.lib-brand'); if (brand) brand.append(mkBtn());
-  // Mind maps: Switch takes the place of "Back to Note Hub"
   const back = document.getElementById('mmBack');
   if (back){ const b = mkBtn(); b.id = 'mmBack'; back.replaceWith(b); }
-  // Notebooks runs in a frame that fills the window; its Switch button sends where it is
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || e.data.type !== 'notehouse:switch') return;
     const r = e.data.rect; if (!menu.hidden){ hideMenu(); return; }
@@ -7968,11 +8167,10 @@ html.verifying .lk-verify{display:flex;position:absolute;inset:0;z-index:5;flex-
   async function verify(){
     const t0 = Date.now();
     try {
-      // with the always-on connection, get a fresh Google Drive token now, so Drive is ready when the app opens
       if (typeof driveLinked !== 'undefined' && driveLinked && typeof driveTokenValid === 'function' && !driveTokenValid() && typeof driveWorkerRenew === 'function')
         await Promise.race([driveWorkerRenew(), sleep(6000)]);
     } catch (e) {}
-    await sleep(Math.max(0, 900 - (Date.now() - t0)));
+    await sleep(Math.max(0, 1300 - (Date.now() - t0)));   // long enough to read, short enough not to wait
     try { sessionStorage.setItem('nt-unlocked', '1'); } catch (e) {}
     H.classList.remove('verifying', 'locked');
     // start the app (library, Google Drive, sync): it waits for the sign-in, and this is the sign-in
