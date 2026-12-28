@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-noclick-v88" />
+    <meta name="app-build" content="2026-12-28-pen-v89" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1227,7 +1227,7 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard.js?v=2026-12-28-noclick-v88"></script>
+    <script defer src="freeboard.js?v=2026-12-28-pen-v89"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -3847,7 +3847,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     let driveDeferred = false;
     function queueDriveSync(){
       if (!driveLinked) return;
-      if (currentReader){ driveDeferred = true; return; }   // a file is open: sync when it is closed (or when you press Sync)
+      if (currentReader || (window.fbBoardOpen && window.fbBoardOpen())){ driveDeferred = true; return; }   // a file or a board is open: sync when it is closed (or when you press Sync)
       clearTimeout(driveSyncTimer);
       driveSyncTimer = setTimeout(() => { driveSyncNow(false); }, 2500);
     }
@@ -4381,7 +4381,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     async function driveSyncNow(manual, force){
       if (driveSyncing || !appReady) return;
-      if (!manual && !force && currentReader){ driveDeferred = true; return; }
+      if (!manual && !force && (currentReader || (window.fbBoardOpen && window.fbBoardOpen()))){ driveDeferred = true; return; }   // a sync replaces the library under an open board: it stalls the pencil and can reload the board
       if (!manual && typeof G !== 'undefined' && (G || performance.now() - lastInkAt < 3000)){ queueDriveSync(); return; }   // never while you are writing
       if (!driveLinked){ if (manual) await driveConnect(); return; }
       if (!driveTokenValid()){
@@ -6245,22 +6245,27 @@ function recognize(P){
   const cx = minx + w / 2, cy = miny + h / 2, rx = Math.max(w / 2, 1), ry = Math.max(h / 2, 1);
   const rs = P.map(q => Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry)), mean = rs.reduce((s, v) => s + v, 0) / rs.length;
   const sd = Math.sqrt(rs.reduce((s, v) => s + (v - mean) * (v - mean), 0) / rs.length);
-  if (sd < 0.075 && mean > 0.85 && mean < 1.15){
-    const sq = Math.abs(w - h) < 0.15 * Math.max(w, h), m = (w + h) / 2;
-    return sq ? { t: 'shape', k: 'ellipse', x: cx - m / 2, y: cy - m / 2, bw: m, bh: m } : box('ellipse');
-  }
+  const ell = () => { const sq = Math.abs(w - h) < 0.15 * Math.max(w, h), m = (w + h) / 2; return sq ? { t: 'shape', k: 'ellipse', x: cx - m / 2, y: cy - m / 2, bw: m, bh: m } : box('ellipse'); };
+  if (sd < 0.075 && mean > 0.85 && mean < 1.15) return ell();
+  /* A hand-drawn circle is rarely that even. What tells it from a rectangle or a triangle is that the stroke keeps away
+     from all four corners of its box (a circle by about 15% of the diagonal), and its distance from the middle varies far
+     less than a star's. Without this, a slightly lopsided circle fell through to the rectangle and star tests below. */
+  const corner = Math.min(...[[minx, miny], [maxx, miny], [minx, maxy], [maxx, maxy]].map(c => Math.min(...P.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))))) / diag;
+  const round = corner > 0.08 && sd < 0.17 && mean > 0.8 && mean < 1.2;
+  const spiky = sd > 0.12 && !round;
   const star = rdp(P, 0.05 * diag);
-  if (star.length >= 5 && star.length <= 7 && L > 2.2 * diag){
+  if (spiky && star.length >= 5 && star.length <= 7 && L > 2.2 * diag){
     let sharp = 0, n = 0; for (let i = 1; i < star.length - 1; i++){ sharp += turnAngle(star[i - 1], star[i], star[i + 1]); n++; }
     if (n && sharp / n > 110) return box('star');
   }
+  if (round) return ell();
   const poly = rdp(P.concat([P[0]]), 0.07 * diag), n = poly.length - 1;
   const angs = []; for (let i = 0; i < n; i++) angs.push(turnAngle(poly[(i + n - 1) % n], poly[i], poly[(i + 1) % n]));
   if (n === 3) return box('tri');
   if (n === 4 && angs.every(an => Math.abs(an - 90) < 30)) return box('rect');
-  if (n >= 9 && n <= 11 && L < 4 * diag) return box('star');
+  if (spiky && n >= 9 && n <= 11 && L < 4 * diag) return box('star');
   let edge = 0; P.forEach(q => { edge += Math.min(Math.abs(q[0] - minx), Math.abs(q[0] - maxx), Math.abs(q[1] - miny), Math.abs(q[1] - maxy)); });
-  if (edge / P.length < 0.05 * diag) return box('rect');
+  if (edge / P.length < 0.05 * diag && corner < 0.06) return box('rect');
   return null;
 }
 
@@ -13467,22 +13472,27 @@ function recognize(P){
   const cx = minx + w / 2, cy = miny + h / 2, rx = Math.max(w / 2, 1), ry = Math.max(h / 2, 1);
   const rs = P.map(q =&gt; Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry)), mean = rs.reduce((s, v) =&gt; s + v, 0) / rs.length;
   const sd = Math.sqrt(rs.reduce((s, v) =&gt; s + (v - mean) * (v - mean), 0) / rs.length);
-  if (sd &lt; 0.075 &amp;&amp; mean &gt; 0.85 &amp;&amp; mean &lt; 1.15){
-    const sq = Math.abs(w - h) &lt; 0.15 * Math.max(w, h), m = (w + h) / 2;
-    return sq ? { t: 'shape', k: 'ellipse', x: cx - m / 2, y: cy - m / 2, bw: m, bh: m } : box('ellipse');
-  }
+  const ell = () =&gt; { const sq = Math.abs(w - h) &lt; 0.15 * Math.max(w, h), m = (w + h) / 2; return sq ? { t: 'shape', k: 'ellipse', x: cx - m / 2, y: cy - m / 2, bw: m, bh: m } : box('ellipse'); };
+  if (sd &lt; 0.075 &amp;&amp; mean &gt; 0.85 &amp;&amp; mean &lt; 1.15) return ell();
+  /* A hand-drawn circle is rarely that even. What tells it from a rectangle or a triangle is that the stroke keeps away
+     from all four corners of its box (a circle by about 15% of the diagonal), and its distance from the middle varies far
+     less than a star's. Without this, a slightly lopsided circle fell through to the rectangle and star tests below. */
+  const corner = Math.min(...[[minx, miny], [maxx, miny], [minx, maxy], [maxx, maxy]].map(c =&gt; Math.min(...P.map(q =&gt; Math.hypot(q[0] - c[0], q[1] - c[1]))))) / diag;
+  const round = corner &gt; 0.08 &amp;&amp; sd &lt; 0.17 &amp;&amp; mean &gt; 0.8 &amp;&amp; mean &lt; 1.2;
+  const spiky = sd &gt; 0.12 &amp;&amp; !round;
   const star = rdp(P, 0.05 * diag);
-  if (star.length &gt;= 5 &amp;&amp; star.length &lt;= 7 &amp;&amp; L &gt; 2.2 * diag){
+  if (spiky &amp;&amp; star.length &gt;= 5 &amp;&amp; star.length &lt;= 7 &amp;&amp; L &gt; 2.2 * diag){
     let sharp = 0, n = 0; for (let i = 1; i &lt; star.length - 1; i++){ sharp += turnAngle(star[i - 1], star[i], star[i + 1]); n++; }
     if (n &amp;&amp; sharp / n &gt; 110) return box('star');
   }
+  if (round) return ell();
   const poly = rdp(P.concat([P[0]]), 0.07 * diag), n = poly.length - 1;
   const angs = []; for (let i = 0; i &lt; n; i++) angs.push(turnAngle(poly[(i + n - 1) % n], poly[i], poly[(i + 1) % n]));
   if (n === 3) return box('tri');
   if (n === 4 &amp;&amp; angs.every(an =&gt; Math.abs(an - 90) &lt; 30)) return box('rect');
-  if (n &gt;= 9 &amp;&amp; n &lt;= 11 &amp;&amp; L &lt; 4 * diag) return box('star');
+  if (spiky &amp;&amp; n &gt;= 9 &amp;&amp; n &lt;= 11 &amp;&amp; L &lt; 4 * diag) return box('star');
   let edge = 0; P.forEach(q =&gt; { edge += Math.min(Math.abs(q[0] - minx), Math.abs(q[0] - maxx), Math.abs(q[1] - miny), Math.abs(q[1] - maxy)); });
-  if (edge / P.length &lt; 0.05 * diag) return box('rect');
+  if (edge / P.length &lt; 0.05 * diag &amp;&amp; corner &lt; 0.06) return box('rect');
   return null;
 }
 

@@ -63,6 +63,7 @@
 #freeboardView .fb-stage canvas.fb-hl{opacity:.5;mix-blend-mode:multiply}
 #freeboardView .fb-world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
 #freeboardView .fb-note{position:absolute;white-space:pre-wrap;overflow-wrap:break-word;width:max-content;min-width:1em;line-height:1.35;font-family:"Be Vietnam Pro","Inter",system-ui,sans-serif;font-weight:500;outline:none;padding:2px 4px;border-radius:4px;cursor:text;-webkit-user-select:text;user-select:text}
+#freeboardView .fb-note:not([contenteditable="true"]),#freeboardView .fb-note:not([contenteditable="true"]) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}   /* only a box being typed in takes a long press as text */
 #freeboardView .fb-stage[data-cur="text"] .fb-note,#freeboardView .fb-note[contenteditable="true"]{pointer-events:auto}
 #freeboardView .fb-stage[data-cur="text"] .fb-note:hover{box-shadow:0 0 0 calc(1px / var(--z,1)) #364bfe66}
 #freeboardView .fb-note[contenteditable="true"]:focus{box-shadow:0 0 0 calc(1.5px / var(--z,1)) #364bfe;background:#ffffffb8}
@@ -98,7 +99,14 @@
 #freeboardView .fb-panel .fb-ph button{width:30px;height:30px;border-radius:50%}
 #freeboardView .fb-panel .fb-ph button:hover{background:#f4ece6}
 #freeboardView .fb-panel .fb-ph svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
-#freeboardView .fb-panel .fb-pb{overflow:auto;padding:0 12px 12px;overscroll-behavior:contain}
+#freeboardView .fb-panel .fb-pb{overflow:auto;padding:0 12px 12px;overscroll-behavior:contain;flex:1;min-height:0}
+#freeboardView .fb-panel .fb-ph{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+#freeboardView .fb-panel.fb-dragging .fb-ph{cursor:grabbing}
+#freeboardView .fb-panel .fb-phb{display:flex;gap:2px}
+#freeboardView .fb-panel .fb-grip{position:absolute;right:3px;bottom:3px;width:18px;height:18px;cursor:nwse-resize;touch-action:none;border-radius:0 0 16px 0;background:linear-gradient(135deg,transparent 52%,#c9bcb1 52%,#c9bcb1 60%,transparent 60%,transparent 70%,#c9bcb1 70%,#c9bcb1 78%,transparent 78%)}
+#freeboardView .fb-panel.fb-min{height:auto !important;min-height:0}
+#freeboardView .fb-panel.fb-min .fb-pb,#freeboardView .fb-panel.fb-min .fb-grip{display:none}
+#freeboardView .fb-panel.fb-placed{right:auto;bottom:auto;max-height:none}
 #freeboardView .fb-panel .shape-btn{width:38px;height:38px}
 #freeboardView .fb-panel .sym-chip{border-color:#e7ded6;background:#fff;color:#252b39;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .15s,box-shadow .15s}
 #freeboardView .fb-panel .sym-chip.ring{border-color:#252b39}
@@ -151,7 +159,7 @@
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     dup: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
-    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>', minus: '<path d="M6 12h12"/>', plusbox: '<rect x="5" y="5" width="14" height="14" rx="3"/>',
     pic: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
     pdf: '<path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
     flip: '<path d="M12 3v18"/><path d="M8 7 3 12l5 5V7Z"/><path d="M16 7l5 5-5 5V7Z"/>',
@@ -187,8 +195,8 @@
       '<div class="fb-selbar fb-ui" id="fbSelbar" hidden><button type="button" data-sa="turn" class="fb-sa-t" title="Turn 90°">' + ic('turn') + '</button><button type="button" data-sa="flip" class="fb-sa-t" title="Flip left-right">' + ic('flip') + '</button><button type="button" data-sa="dup" title="Duplicate (Ctrl + D)">' + ic('dup') + 'Duplicate</button><button type="button" data-sa="del" title="Delete">' + ic('trash') + 'Delete</button></div>' +
       '<div class="fb-notebar fb-ui" id="fbNotebar" hidden><button type="button" data-na="smaller" title="Smaller text">' + ic('smaller') + '</button><button type="button" data-na="bigger" title="Bigger text">' + ic('bigger') + '</button><button type="button" data-na="bold" title="Bold (Ctrl + B)"><b style="font-size:15px">B</b></button><button type="button" data-na="del" title="Delete text box">' + ic('trash') + '</button></div>' +
       '<div class="fb-pop fb-wpop fb-ui" id="fbWPop" hidden><span id="fbWLabel">Thickness</span><input type="range" id="fbW" aria-label="Thickness"><span id="fbWVal"></span></div>' +
-      '<div class="fb-pop fb-panel fb-ui" id="fbShapePanel" hidden role="dialog" aria-label="Shapes"><div class="fb-ph"><span>Shapes</span><button type="button" data-close="1" aria-label="Close shapes">' + ic('x') + '</button></div><div class="fb-pb" id="fbShBody"></div></div>' +
-      '<div class="fb-pop fb-panel fb-ui" id="fbSymPanel" hidden role="dialog" aria-label="Symbols"><div class="fb-ph"><span>Symbols</span><button type="button" data-close="1" aria-label="Close symbols">' + ic('x') + '</button></div><div class="fb-pb" id="fbSpBody"></div></div>' +
+      '<div class="fb-pop fb-panel fb-ui" id="fbShapePanel" hidden role="dialog" aria-label="Shapes"><div class="fb-ph" title="Drag to move"><span>Shapes</span><span class="fb-phb"><button type="button" data-min="1" aria-label="Fold shapes" title="Fold">' + ic('minus') + '</button><button type="button" data-close="1" aria-label="Close shapes" title="Close">' + ic('x') + '</button></span></div><div class="fb-pb" id="fbShBody"></div><span class="fb-grip" aria-hidden="true" title="Drag to resize"></span></div>' +
+      '<div class="fb-pop fb-panel fb-ui" id="fbSymPanel" hidden role="dialog" aria-label="Symbols"><div class="fb-ph" title="Drag to move"><span>Symbols</span><span class="fb-phb"><button type="button" data-min="1" aria-label="Fold symbols" title="Fold">' + ic('minus') + '</button><button type="button" data-close="1" aria-label="Close symbols" title="Close">' + ic('x') + '</button></span></div><div class="fb-pb" id="fbSpBody"></div><span class="fb-grip" aria-hidden="true" title="Drag to resize"></span></div>' +
       '<nav class="fb-tools fb-ui" id="fbTools" aria-label="Board tools"></nav>' +
     '</div>';
   const $ = s => view.querySelector(s);
@@ -335,6 +343,12 @@
       else { c.strokeRect(ax - 4, ay - 4, bw + 8, bh + 8); c.setLineDash([]); }
       c.fillStyle = '#fff'; c.lineWidth = 2;
       hs.forEach(h => {
+        if (h.h === 'bend'){
+          const a = hs.find(q => q.h === 'p1'), b = hs.find(q => q.h === 'p2');
+          c.save(); c.strokeStyle = '#f97316aa'; c.lineWidth = 1.2; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(h.x, h.y); c.lineTo(b.x, b.y); c.stroke(); c.setLineDash([]);
+          c.shadowColor = '#0003'; c.shadowBlur = 6; c.shadowOffsetY = 1.5; c.fillStyle = '#f97316'; c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fill();
+          c.shadowColor = 'transparent'; c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.stroke(); c.restore(); c.fillStyle = '#fff'; c.strokeStyle = '#364bfe'; c.lineWidth = 2; return;
+        }
         if (h.h !== 'rot' && h.h !== 'mv'){ c.beginPath(); c.arc(h.x, h.y, 6, 0, 7); c.fill(); c.stroke(); return; }
         drawKnob(c, h);
         if (h.h === 'rot' && g && g.kind === 'resize' && g.h === 'rot'){   // the angle while turning
@@ -461,7 +475,7 @@
     d.notes = S.notes; d.updatedAt = Date.now();
     S.inkRef = d.ink[1] || null; S.notesRef = d.notes;
     try { await DB.put('docs', d); $('#fbSaved').textContent = 'Saved'; } catch (e) { $('#fbSaved').textContent = 'Not saved'; try { toast('Could not save the board on this device.'); } catch (er) {} }
-    if (typeof queueDriveSync === 'function') queueDriveSync();
+    if (typeof queueDriveSync === 'function') queueDriveSync();   // waits until the board is closed (see driveSyncNow)
   }
 
   /* ---------- text boxes: real text at fixed pixel positions ---------- */
@@ -568,7 +582,13 @@
     return { nw: W(-hw, -hh), ne: W(hw, -hh), se: W(hw, hh), sw: W(-hw, hh), top: W(0, -hh), rot: W(0, -hh - 40 / z), mv: W(-hw - o, hh + o) };
   }
   /* the round blue handles: 'rot' turns one shape, 'mv' moves the whole selection (both answer a finger, as in Notebooks) */
+  /* the curved arrow (as in Annotation: start x,y -> end x2,y2, bent by the control point x3,y3 of a quadratic curve).
+     Its knob sits on the middle of the curve, (start + 2 control + end) / 4, so dragging it pulls the curve to the pen. */
+  function oneLoop(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && S.ink[i].k === 'loop' && S.ink[i].x3 !== undefined ? S.ink[i] : null; }
+  const loopMid = st => [(st.x + 2 * st.x3 + st.x2) / 4, (st.y + 2 * st.y3 + st.y2) / 4];
   function handles(sb){
+    const lp = oneLoop(); if (lp){ const [ax, ay] = toScreen(sb.x, sb.y), by = ay + sb.h * S.V.z, m = loopMid(lp), a = toScreen(lp.x, lp.y), b = toScreen(lp.x2, lp.y2), c = toScreen(m[0], m[1]);
+      return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'p1', x: a[0], y: a[1] }, { h: 'p2', x: b[0], y: b[1] }, { h: 'bend', x: c[0], y: c[1] }]; }
     const one = oneTurn(); if (one){ const f = frame(one); return ['rot', 'mv', 'nw', 'ne', 'sw', 'se'].map(h => ({ h, x: f[h][0], y: f[h][1] })); }
     const z = S.V.z, [ax, ay] = toScreen(sb.x, sb.y), bx = ax + sb.w * z, by = ay + sb.h * z;
     return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'nw', x: ax - 4, y: ay - 4 }, { h: 'ne', x: bx + 4, y: ay - 4 }, { h: 'sw', x: ax - 4, y: by + 4 }, { h: 'se', x: bx + 4, y: by + 4 }];
@@ -681,7 +701,7 @@
     redraw();
   }
   function overSel(e, x, y){ const sb = selBox(); if (!sb) return false; const p = 8 / S.V.z; if (handleAt(e, sb)) return true; return x >= sb.x - p && x <= sb.x + sb.w + p && y >= sb.y - p && y <= sb.y + sb.h + p; }
-  function handleAt(e, sb){ if (!sb) return null; const sx = e.clientX - R.left, sy = e.clientY - R.top, m = e.pointerType === 'mouse'; const h = handles(sb).find(h => Math.hypot(h.x - sx, h.y - sy) <= (h.h === 'rot' || h.h === 'mv' ? (m ? 15 : 22) : (m ? 9 : 16))); return h ? h.h : null; }
+  function handleAt(e, sb){ if (!sb) return null; const sx = e.clientX - R.left, sy = e.clientY - R.top, m = e.pointerType === 'mouse'; const h = handles(sb).find(h => Math.hypot(h.x - sx, h.y - sy) <= (h.h === 'rot' || h.h === 'mv' || h.h === 'bend' ? (m ? 15 : 22) : (m ? 9 : 16))); return h ? h.h : null; }
   function selGesture(e, x, y){
     const sb = selBox(); if (!sb) return false;
     const h = handleAt(e, sb);
@@ -750,6 +770,7 @@
       g.items.forEach(it => { if (it.kind === 'ink'){ const b = clone(it.orig); moveStroke(b, dx, dy); copyInto(it.cur, b); forget(it.cur); } else { it.cur.x = r1(it.orig.x + dx); it.cur.y = r1(it.orig.y + dy); syncNoteEl(it.cur); } });
     } else if (g.kind === 'resize'){
       if (!g.moved){ g.moved = true; g.items = detachSel(); }
+      if (g.h === 'bend' || g.h === 'p1' || g.h === 'p2'){ bendLoop(g, x, y); return; }
       if (g.one){ turnOrStretch(g, x, y); return; }
       const ob = g.ob, ox = (g.h === 'nw' || g.h === 'sw') ? ob.x + ob.w : ob.x, oy = (g.h === 'nw' || g.h === 'ne') ? ob.y + ob.h : ob.y;
       const cx = (g.h === 'nw' || g.h === 'sw') ? ob.x : ob.x + ob.w, cy = (g.h === 'nw' || g.h === 'ne') ? ob.y : ob.y + ob.h;
@@ -761,6 +782,16 @@
     }
   }
   /* one shape: the round handle turns it (snaps every 15°), a corner stretches it inside its own turned frame (Annotation's maths) */
+  function bendLoop(g, x, y){
+    const it = g.items[0], o = it.orig, b = clone(o);
+    if (g.h === 'bend'){ b.x3 = r1(2 * x - (o.x + o.x2) / 2); b.y3 = r1(2 * y - (o.y + o.y2) / 2); }
+    else {   // an end moves; the curve keeps its bend
+      if (g.h === 'p1'){ b.x = r1(x); b.y = r1(y); } else { b.x2 = r1(x); b.y2 = r1(y); }
+      if (typeof loopControl === 'function' && typeof loopBendOf === 'function') loopControl(b, loopBendOf(o));
+    }
+    if (g.h === 'bend' && typeof loopBendOf === 'function'){ INK.loopBend = Math.round(loopBendOf(b) * 100) / 100; try { localStorage.setItem('nt-loop-bend', String(INK.loopBend)); } catch (e) {} }   // the next curved arrow starts with this bend, as in Annotation
+    copyInto(it.cur, b); forget(it.cur);
+  }
   function turnOrStretch(g, x, y){
     const it = g.items[0], o0 = it.orig, cx = o0.x + o0.bw / 2, cy = o0.y + o0.bh / 2;
     if (g.h === 'rot'){
@@ -833,6 +864,13 @@
     finishGesture(G, cancelled, e);
   }
   stage.addEventListener('pointerup', e => up(e, false));
+  /* As in Annotation: iPadOS must be told that the board handles the pencil itself. Without this, a pencil held still
+     (to snap a shape) is taken as a long press, which brings up the Copy / Paste menu, and Scribble takes strokes as
+     handwriting and holds the pencil for a second or two. Text boxes being typed in keep their own touches. */
+  const ownTouch = e => S.open && !(e.target.closest && (e.target.closest('.fb-ui') || e.target.closest('.fb-note[contenteditable="true"]')));
+  stage.addEventListener('touchstart', e => { if (e.cancelable && ownTouch(e) && [...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, { passive: false });
+  stage.addEventListener('touchmove', e => { if (e.cancelable && ownTouch(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => { const t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target; if (t && t.closest && t.closest('.fb-stage') && ownTouch({ target: t })) e.preventDefault(); }, true);
   stage.addEventListener('pointercancel', e => up(e, true));
   function abortGesture(){ const g = G; G = null; if (g) clearTimeout(g.timer); redraw(); }
   function finishGesture(g, cancelled, e){
@@ -985,7 +1023,7 @@
     else if (a.dataset.act === 'redo') redo();
     else if (a.dataset.act === 'clear'){ if (!(S.ink.length || S.notes.length)) return; finishEdit(); pushUndo(); S.ink = []; S.notes = []; S.sel = []; renderNotes(); changed(); try { toast('Board cleared. Undo brings it back.'); } catch (er) {} }
     else if (a.dataset.act === 'finger'){ P.finger = !P.finger; savePrefs(); rebuildTools(); try { toast(P.finger ? 'One finger draws; two fingers move and zoom.' : 'Fingers move the board; the pencil draws.'); } catch (er) {} }
-    else if (a.dataset.act === 'width'){ const p = $('#fbWPop'); if (!p.hidden){ p.hidden = true; return; } hidePops(); syncWidthPop(); p.hidden = false; }
+    else if (a.dataset.act === 'width'){ const p = $('#fbWPop'); if (!p.hidden){ p.hidden = true; return; } hidePops(true); syncWidthPop(); p.hidden = false; }
   });
   tools.addEventListener('input', e => { if (e.target.type === 'color') pickColor(e.target.value, true); });
   tools.addEventListener('change', e => { if (e.target.type === 'color') rebuildTools(); });
@@ -1013,11 +1051,11 @@
 
   /* ---------- shapes and symbols: Annotation's panels ---------- */
   function openPanel(which){
-    hidePops();
+    $('#fbWPop').hidden = true;   // the other panel stays open: shapes and symbols can be out together
     const p = which === 'sym' ? $('#fbSymPanel') : $('#fbShapePanel');
     if (which === 'sym') $('#fbSpBody').innerHTML = symPanelHTML('fbSym');
     else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
-    p.hidden = false; markPanels();
+    const was = p.hidden; p.hidden = false; if (was) placePanel(p); markPanels();
   }
   function lineRow(){ return '<div class="ls-row">' + LINE_STYLES.map(([id, label, da]) => '<button type="button" class="ls-btn' + ((P.ls || 'solid') === id ? ' cur' : '') + '" data-ls="' + id + '" title="' + label + '"><svg viewBox="0 0 40 12"><path d="M3 6H37" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/></svg></button>').join('') + '</div>'; }
   function markPanels(){
@@ -1026,6 +1064,45 @@
   }
   function hidePops(keepPanels){ $('#fbWPop').hidden = true; if (!keepPanels){ $('#fbShapePanel').hidden = true; $('#fbSymPanel').hidden = true; } }
   view.querySelectorAll('.fb-panel [data-close]').forEach(b => b.addEventListener('click', () => { b.closest('.fb-panel').hidden = true; }));
+  /* the Shapes and Symbols panels: move them by the title, size them by the corner, fold them to the title (kept per panel) */
+  const PGEO_KEY = 'nt-fb-panels';
+  const pgeoAll = () => { try { return JSON.parse(localStorage.getItem(PGEO_KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const pkey = p => p.id === 'fbSymPanel' ? 'sym' : 'shape';
+  function fitPanel(p, g){
+    const box = p.offsetParent ? p.offsetParent.getBoundingClientRect() : { width: innerWidth, height: innerHeight }, m = 8;
+    g.w = Math.max(220, Math.min(g.w, box.width - 2 * m)); g.h = Math.max(160, Math.min(g.h, box.height - 2 * m));
+    g.x = Math.max(m, Math.min(g.x, box.width - g.w - m)); g.y = Math.max(m, Math.min(g.y, box.height - 48 - m));
+    p.classList.add('fb-placed'); p.classList.toggle('fb-min', !!g.min);
+    p.style.left = g.x + 'px'; p.style.top = g.y + 'px'; p.style.width = g.w + 'px'; p.style.height = g.h + 'px';
+    return g;
+  }
+  function savePanel(p, g){ const a = pgeoAll(); a[pkey(p)] = { x: Math.round(g.x), y: Math.round(g.y), w: Math.round(g.w), h: Math.round(g.h), min: !!g.min }; try { localStorage.setItem(PGEO_KEY, JSON.stringify(a)); } catch (e) {} }
+  function panelGeo(p){
+    const g = pgeoAll()[pkey(p)]; if (g) return Object.assign({}, g);
+    const box = p.offsetParent ? p.offsetParent.getBoundingClientRect() : { width: innerWidth, height: innerHeight }, sym = pkey(p) === 'sym';
+    if (box.width < 640){   // a phone: one above the other, just over the toolbar
+      const tb = tools.getBoundingClientRect(), bot = (tb.height ? tb.top - box.top : box.height - 96) - 10, h = Math.max(160, Math.min(330, (bot - 16) / 2 - 5));
+      return { x: 8, w: box.width - 16, h, y: bot - h - (sym ? h + 10 : 0) }; }
+    const w = 320, h = Math.min(sym ? 470 : 430, box.height - 120);
+    return { w, h, y: 14, x: box.width - 14 - w - (sym ? w + 12 : 0) };   // side by side at the top right
+  }
+  function placePanel(p){ const g = fitPanel(p, panelGeo(p)), btn = p.querySelector('[data-min]'); btn.innerHTML = ic(g.min ? 'plusbox' : 'minus'); btn.title = g.min ? 'Unfold' : 'Fold'; }
+  addEventListener('resize', () => { ['#fbShapePanel', '#fbSymPanel'].forEach(q => { const p = $(q); if (p && !p.hidden) placePanel(p); }); });
+  view.querySelectorAll('.fb-panel').forEach(p => {
+    const head = p.querySelector('.fb-ph'), grip = p.querySelector('.fb-grip'); let d = null;
+    const start = (e, kind) => { if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); const r = p.getBoundingClientRect(), g = panelGeo(p);
+      g.x = p.offsetLeft; g.y = p.offsetTop; g.w = r.width; g.h = p.classList.contains('fb-min') ? (g.h || r.height) : r.height;
+      d = { kind, sx: e.clientX, sy: e.clientY, g, o: Object.assign({}, g), pid: e.pointerId }; p.classList.add('fb-dragging'); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} };
+    const move = e => { if (!d || e.pointerId !== d.pid) return; const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if (d.kind === 'move'){ d.g.x = d.o.x + dx; d.g.y = d.o.y + dy; } else { d.g.w = d.o.w + dx; d.g.h = d.o.h + dy; }
+      fitPanel(p, d.g); };
+    const end = e => { if (!d || (e && e.pointerId !== d.pid)) return; savePanel(p, d.g); d = null; p.classList.remove('fb-dragging'); };
+    head.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; start(e, 'move'); });
+    grip.addEventListener('pointerdown', e => start(e, 'size'));
+    [head, grip].forEach(el => { el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
+    head.addEventListener('dblclick', e => { if (!e.target.closest('button')) p.querySelector('[data-min]').click(); });
+    p.querySelector('[data-min]').addEventListener('click', () => { const g = panelGeo(p); g.min = !p.classList.contains('fb-min'); savePanel(p, g); placePanel(p); });
+  });
   $('#fbShBody').addEventListener('click', e => {
     const rb = e.target.closest('[data-rot],[data-flip]'); if (rb){ if (rb.dataset.flip) turnSel(0, rb.dataset.flip); else turnSel(+rb.dataset.rot); return; }
     const ls = e.target.closest('.ls-btn'); if (ls){ P.ls = ls.dataset.ls === 'solid' ? '' : ls.dataset.ls; savePrefs(); view.querySelectorAll('#fbShBody .ls-btn').forEach(b => b.classList.toggle('cur', b === ls));
@@ -1225,7 +1302,9 @@
     const nm = ($('#fbName').value || '').trim(); if (nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; }
     await saveNow();
     S.doc = null; S.open = false; S.ink = []; S.notes = []; renderNotes(); clear(cImg); clear(cHl); clear(cInk); clear(cLive);
+    if (typeof queueDriveSync === 'function') queueDriveSync();   // closing the board is the moment to sync, as for a file
   }
+  window.fbBoardOpen = () => !!S.open;
   async function showList(){ await leaveBoard(); lastBoard = null; try { localStorage.removeItem('nt-fb-last'); } catch (e) {} setMode('list'); renderList(); }
   $('#fbBack').addEventListener('click', showList);
   $('#fbName').addEventListener('change', () => { const nm = $('#fbName').value.trim(); if (S.doc && nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; saveNow(); } });
