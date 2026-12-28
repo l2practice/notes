@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-freeboard-v80" />
+    <meta name="app-build" content="2026-12-28-satin-v81" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -896,6 +896,28 @@
       .ink-range{width:108px;height:28px;}
       .gram-btn{font-size:13px;min-width:42px;}
       @media (pointer:coarse){ .fmt-btn{min-width:48px;height:48px;} .swatch{width:29px;height:29px;} }
+      /* Annotation's drawing toolbar: the Satin glass of Free Board (the glass pane itself is added by ntOptic) */
+      #inkBar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:0 0 0 1px #252b3914,0 10px 28px -10px #101d4155;isolation:isolate;border-radius:50px;padding:5px;gap:0;color:#252b39;}
+      #inkBar.ink-wrapped{border-radius:28px;}
+      #inkBar.vert{border-radius:30px;padding:6px 5px;}
+      #inkBar .fmt-btn{min-width:0;width:44px;height:44px;padding:0;border:0;border-radius:24px;color:#252b39;transition:background .2s;}
+      #inkBar .fmt-btn:hover{background:#ffffff66;}
+      #inkBar .fmt-btn.active{background:#252b39;color:#fff;box-shadow:inset 0 -2px 3px #0005,inset 0 1px 1px #fff4;}
+      #inkBar .fmt-btn svg{width:21px;height:21px;stroke-width:1.9;}
+      #inkBar #inkFinger.active,#inkBar #inkSmooth[data-level="2"]{background:#364bfe;color:#fff;}
+      #inkBar #inkSmooth[data-level="0"]{opacity:.45;}
+      #inkBar .bar-sep{width:1px;height:26px;background:#252b3922;margin:0 4px;}
+      #inkBar.vert .bar-sep{width:26px;height:1px;margin:4px 0;}
+      :is(#inkBar,#inkStylePop) .swatches{gap:0;}
+      :is(#inkBar,#inkStylePop) .swatch{width:26px;height:26px;margin:0 7px;border:0;border-radius:50%;position:relative;box-shadow:inset 0 -2px 3px #0003,inset 0 1px 1px #fff;transition:scale .32s cubic-bezier(.3,1.6,.4,1);}
+      :is(#inkBar,#inkStylePop) .swatch.active{scale:1.26;box-shadow:inset 0 -2px 3px #0003,inset 0 1px 1px #fff;}
+      :is(#inkBar,#inkStylePop) .swatch.active::after{content:'';position:absolute;inset:0;background:center/15px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");filter:drop-shadow(0 0 1px #0008);}
+      :is(#inkBar,#inkStylePop) .swatch.add{background:conic-gradient(#fe423c,#ffb000,#3ccf5a,#28b8ff,#364bfe,#b04cff,#fe423c);}
+      :is(#inkBar,#inkStylePop) .swatch.add svg{display:none;}
+      :is(#inkBar,#inkStylePop) .ink-range{accent-color:#252b39;margin:0 6px;}
+      #inkBar .size-val{color:#252b39;}
+      @media (max-width:600px){ #inkBar .ink-range{width:64px;} #inkBar .size-val{min-width:26px;} }
+      @media (prefers-reduced-motion: reduce){ :is(#inkBar,#inkStylePop) .swatch{transition:none;} }
       /* Home */
       .hero{position:relative;border-radius:28px;overflow:hidden;min-height:300px;background:#241b14;color:#fff;isolation:isolate;}
       .hero-mosaic{position:absolute;inset:-14% -6%;display:grid;grid-template-columns:repeat(8,1fr);gap:12px;transform:rotate(-5deg);opacity:.6;z-index:-2;}
@@ -1179,7 +1201,7 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard.js?v=2026-12-28-freeboard-v80"></script>
+    <script defer src="freeboard.js?v=2026-12-28-satin-v81"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -8169,6 +8191,8 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
   }
   optic(openBtn, { tint: '#ffffff1f', blur: 5 });
   window.ntOptic = optic;   // Free Board's toolbar is the same glass
+  { const ib = document.getElementById('inkBar');   // so is Annotation's drawing toolbar
+    if (ib){ optic(ib, { tint: '#fff9', blur: 4, power: 32 }); new ResizeObserver(() => ib.classList.toggle('ink-wrapped', !ib.classList.contains('vert') && ib.offsetHeight > 64)).observe(ib); } }
 
   const current = () => typeof libView === 'undefined' ? 'hub' : libView === 'notehouse' ? 'notebooks' : libView === 'mindmap' ? 'mindmap' : libView === 'freeboard' ? 'freeboard' : 'hub';
   function go(k){
