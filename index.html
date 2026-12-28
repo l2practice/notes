@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-27-ruled-v76" />
+    <meta name="app-build" content="2026-12-28-nav-v77" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -7999,6 +7999,8 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
 .lib-brand .nt-switch-btn{margin-left:auto;width:32px;height:32px;padding:0;justify-content:center}
 .lib-brand .nt-switch-btn span{display:none}
 @media (max-width:560px){#mindmapView .nt-switch-btn span{display:none}}
+/* Notebooks and Mind maps are reached with Switch, so the sidebar and the phone's bottom bar no longer list them */
+#navNotehouseBtn,#navMindmapBtn,#mobileBottomNav [data-nav="notehouse"],#mobileBottomNav [data-nav="mindmap"]{display:none!important}
 </style>
 <div id="ntLaunch" hidden role="dialog" aria-modal="true" aria-labelledby="nlTitle">
   <div class="fg-floatinggallery">
@@ -8203,12 +8205,14 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
     if (b.dataset.go === current()){ hideMenu(); return; }
     go(b.dataset.go);
   });
-  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.nt-switch-btn')) hideMenu(); }, true);
+  document.addEventListener('pointerdown', e => { if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.nt-switch-btn,.nt-nav-switch')) hideMenu(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) hideMenu(); });
   addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') hideMenu(); }, 0));
   const toggle = btn => { if (!menu.hidden){ hideMenu(); return; } openMenu(btn.getBoundingClientRect()); };
   const mkBtn = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-switch-btn'; b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.innerHTML = SW + '<span>Switch</span>'; b.addEventListener('click', () => toggle(b)); return b; };
   const brand = document.querySelector('.lib-brand'); if (brand) brand.append(mkBtn());
+  const lib = document.querySelector('#mobileBottomNav [data-nav="library"]');
+  if (lib){ const b = document.createElement('button'); b.type = 'button'; b.className = 'nt-nav-switch'; b.title = 'Switch between Note Hub, Notebooks and Mind maps'; b.innerHTML = SW + '<span>Switch</span>'; b.addEventListener('click', () => toggle(b)); lib.after(b); }
   const back = document.getElementById('mmBack');
   if (back){ const b = mkBtn(); b.id = 'mmBack'; back.replaceWith(b); }
   addEventListener('message', e => {
