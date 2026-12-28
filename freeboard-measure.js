@@ -214,7 +214,12 @@
     u = u || UNIT; const k = PPU[u] * (ppi || 96) / 96, L = v => fmt(Math.abs(v) / k);
     if (!st) return '';
     if (st.t === 'meas') return text(st);
-    if (st.t === 'geo'){ const z = window.FBGeo && FBGeo.sizeOf(st); if (!z) return ''; return z.r !== undefined ? 'r = ' + L(z.r) + (z.h ? '  ·  h = ' + L(z.h) : '') + ' ' + u : L(z.w) + ' × ' + L(z.h) + ' ' + u; }
+    if (st.t === 'geo'){   // a radius (and height), the sides of a triangle or quadrilateral, or else width × height
+      const z = window.FBGeo && FBGeo.sizeOf(st); if (!z) return '';
+      const parts = []; if (z.r !== undefined){ parts.push('r = ' + L(z.r)); if (z.h) parts.push('h = ' + L(z.h)); }
+      (z.sides || []).forEach(([n, v]) => parts.push(n + ' = ' + L(v)));
+      return parts.length ? parts.join('  ·  ') + ' ' + u : L(z.w) + ' × ' + L(z.h) + ' ' + u;
+    }
     if (st.k === 'img' || st.k === 'sym' || st.k === 'note') return '';
     if (st.x2 !== undefined && st.x3 === undefined){   // a line or an arrow: its length and its slope
       const dx = st.x2 - st.x, dy = st.y2 - st.y; let a = Math.round(-Math.atan2(dy, dx) * 180 / Math.PI); if (a < 0) a += 180; if (a === 180) a = 0;

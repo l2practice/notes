@@ -754,7 +754,10 @@
     else if (t === 'shape'){ G = { kind: 'shape', x0: x, y0: y, moved: false, hadSel: S.sel.length > 0, st: shapeAt(x, y, x, y) }; S.sel = []; }
     else if (t === 'text'){ const id = hitTop(x, y); G = { kind: 'tap', x, y, note: id && isNoteId(id) ? id : null, cx: e.clientX, cy: e.clientY }; }
     else if (t === 'geo' && GP.arm){ G = { kind: 'gtpl', k: GP.arm, x0: x, y0: y, moved: false, cur: null }; }
-    else if (t === 'geo'){ G = { kind: 'geo', x0: x, y0: y, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V), moved: false, touch: e.pointerType !== 'mouse', drag: geoGrab(x, y, e.pointerType !== 'mouse') }; }
+    else if (t === 'geo'){
+      const grab = geoGrab(x, y, e.pointerType !== 'mouse');   // a free point first: it is dragged, even in a selected figure
+      if (grab || P.geo.mode !== 'move' || !S.sel.length || !selGesture(e, x, y)) G = { kind: 'geo', x0: x, y0: y, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V), moved: false, touch: e.pointerType !== 'mouse', drag: grab };
+    }
     redraw();
   }
   function overSel(e, x, y){ const sb = selBox(); if (!sb) return false; const p = 8 / S.V.z; if (handleAt(e, sb)) return true; return x >= sb.x - p && x <= sb.x + sb.w + p && y >= sb.y - p && y <= sb.y + sb.h + p; }
@@ -954,7 +957,7 @@
   /* while a shape is drawn or stretched, its size by the pen: length and slope, width × height, radius … */
   function sizePill(e){
     if (!MEAS) return; const g = G;
-    const st = !g ? null : g.kind === 'gtpl' ? g.cur : g.kind === 'shape' && g.moved ? g.st : g.kind === 'resize' && g.moved && g.items && g.items.length === 1 && g.items[0].kind === 'ink' ? g.items[0].cur : null;
+    const st = !g ? null : g.kind === 'gtpl' || (g.kind === 'geo' && g.drag && !g.drag.label) ? g.cur : g.kind === 'shape' && g.moved ? g.st : g.kind === 'resize' && g.moved && g.items && g.items.length === 1 && g.items[0].kind === 'ink' ? g.items[0].cur : null;
     const t = st ? MEAS.sizeText(st, 96) : ''; if (t) MEAS.pill(t, e.clientX, e.clientY); else MEAS.pillHide();
   }
   function abortGesture(){ if (MEAS) MEAS.pillHide(); const g = G; G = null; if (g) clearTimeout(g.timer); redraw(); }
@@ -993,8 +996,8 @@
     if (g.kind === 'mlabel'){ S.sel = [g.id]; redraw(); if (!cancelled) measPop(g.id, g.cx, g.cy); return; }
     if (g.kind === 'gtpl'){
       if (!g.moved || !g.cur){ geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ': drag on the board to draw it. Its size shows as you go.'; geoHint(); redraw(); return; }
-      GP.arm = null; S.geoId = g.cur.id; GP.gid = g.cur.id; GP.ids = []; P.geo.mode = 'move'; savePrefs(); syncGeoPanel();
-      geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ' drawn. Drag its free points to fit your problem.'; geoHint(); changed(); return;
+      GP.arm = null; S.geoId = g.cur.id; GP.gid = g.cur.id; GP.ids = []; P.geo.mode = 'move'; S.sel = [g.cur.id]; savePrefs(); syncGeoPanel();
+      geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ' drawn. Drag its points to fit your problem, or the figure to move it.'; geoHint(); changed(); return;
     }
     if (g.kind === 'geo'){ if (g.moved){ if (g.cur) changed(); else { saveViewSoon(); redraw(); } return; } if (!cancelled) geoTap(g.x0, g.y0, g.touch); return; }
     if (g.kind === 'lasso'){
@@ -1399,6 +1402,14 @@
   function geoTap(x, y, touch){
     if (!GEO) return;
     geoMsg = '';
+    if (P.geo.mode === 'move'){   // Move: a tap picks a figure (or anything) for Duplicate, Delete, moving and sizing
+      let id = hitTop(x, y);
+      if (!id) for (let i = S.ink.length - 1; i >= 0 && !id; i--){ const st = S.ink[i]; if (st.t !== 'geo') continue; const q = FBGeo.seenBox(st), bx = st.x + q.x * st.s, by = st.y + q.y * st.s; if (x >= bx && x <= bx + q.w * st.s && y >= by && y <= by + q.h * st.s) id = st.id; }   // inside the figure counts too
+      S.sel = id ? [id] : []; const it = id && S.ink.find(s => s.id === id);
+      if (it && it.t === 'geo'){ S.geoId = id; GP.gid = id; GP.ids = []; }
+      geoHint(); redraw(); return;
+    }
+    S.sel = [];
     let g = geoTarget(x, y);
     if (g && g.id !== GP.gid){ GP.ids = []; }
     const builds = ['pt', 'seg', 'line', 'ray', 'vec', 'poly', 'circ', 'circ3'].includes(P.geo.mode);

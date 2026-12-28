@@ -411,7 +411,7 @@
     const g = { objs: [], n: 0 }; const A = o => addObj(g, o);
     const api = {
       g,
-      P: (x, y, n) => A({ k: 'pt', x, y, n: nextName(g, n) }),
+      P: (x, y, n) => A(n ? { k: 'pt', x, y, n: nextName(g, n) } : { k: 'pt', x, y }),   // a helper point (hidden) takes no name, so it cannot use up A
       seg: (a, b, ex) => A(Object.assign({ k: 'seg', a, b }, ex || {})),
       poly: (ps, ex) => { ps.forEach((p, i) => api.seg(p, ps[(i + 1) % ps.length], ex && ex[i])); },
       ang: (a, o, b, ex) => A(Object.assign({ k: 'ang', a, o, b, m: 1 }, ex || {})),
@@ -433,7 +433,7 @@
   const T = {
     /* triangles */
     tri(o){ const b = builder(), A = b.P(-20, -120, 'A'), B = b.P(-140, 80, 'B'), C = b.P(150, 80, 'C'); b.poly([A, B, C]); triExtras(b, A, B, C, o); return b.g; },
-    iso(o){ const b = builder(), B = b.P(-120, 80, 'B'), C = b.P(120, 80, 'C'), pb = b.add({ k: 'pbis', a: B, b: C, h: 1 }), A = b.add({ k: 'on', o: pb, t: 1.6, n: nextName(b.g, 'A') });
+    iso(o){ const b = builder(), B = b.P(-120, 80, 'B'), C = b.P(120, 80, 'C'), pb = b.add({ k: 'pbis', a: B, b: C, h: 1 }), A = b.add({ k: 'on', o: pb, t: -.875, n: nextName(b.g, 'A') });   // above the base, as tall as the other triangles
       const s1 = b.seg(A, B, { tk: 1 }), s2 = b.seg(A, C, { tk: 1 }); b.seg(B, C); void s1; void s2; triExtras(b, A, B, C, o); return b.g; },
     equi(o){ const b = builder(), B = b.P(-120, 80, 'B'), C = b.P(120, 80, 'C'), A = b.add({ k: 'rot', p: C, c: B, a: -60, n: nextName(b.g, 'A') }); b.seg(A, B, { tk: 1 }); b.seg(B, C, { tk: 1 }); b.seg(A, C, { tk: 1 }); triExtras(b, A, B, C, o); return b.g; },
     right(o){ const b = builder(), A = b.P(-110, 80, 'A'), B = b.P(150, 80, 'B'), ab = b.add({ k: 'line', a: A, b: B, h: 1 }), pp = b.add({ k: 'perp', p: A, l: ab, h: 1 }), C = b.add({ k: 'on', o: pp, t: -.7, n: nextName(b.g, 'C') });
@@ -496,9 +496,25 @@
   function sizeOf(g){
     const V = compute(g), free = id => { const q = g.objs.find(o => o.id === id); return q && q.k === 'pt'; };   // a circle about a point of its own, not a circumcircle
     const c = g.objs.find(o => (o.k === 'circ' || o.k === 'sph' || o.k === 'cone' || o.k === 'cyl') && !o.h && o.o && o.p && free(o.o));
-    if (c){ const O = V.get(c.o), A = V.get(c.p); if (O && A && isPt(O) && isPt(A)){ const S = c.s && V.get(c.s); return { r: Math.hypot(A.x - O.x, A.y - O.y) * g.s, h: S && isPt(S) ? Math.hypot(S.x - O.x, S.y - O.y) * g.s : undefined }; } }
+    const out = {};
+    if (c){ const O = V.get(c.o), A = V.get(c.p); if (O && A && isPt(O) && isPt(A)){ const S = c.s && V.get(c.s); out.r = Math.hypot(A.x - O.x, A.y - O.y) * g.s; if (S && isPt(S)) out.h = Math.hypot(S.x - O.x, S.y - O.y) * g.s; } }
+    const sd = sidesOf(g, V); if (sd) out.sides = sd;
+    if (out.r !== undefined || out.sides) return out;
     if (g.objs.some(o => o.k === 'axes' || o.k === 'axes3')) return null;
     const b = seenBox(g, V); return { w: b.w * g.s, h: b.h * g.s };
+  }
+  /* the sides of the triangle ABC or the quadrilateral ABCD, when its edges are drawn (not for solids: S.ABC, A'B'C') */
+  function sidesOf(g, V){
+    const pt = {}; for (const o of g.objs){ if (!o.n || o.h || o.uh) continue; const v = V.get(o.id); if (v && isPt(v)) pt[o.n] = { id: o.id, v }; }
+    if (pt.S || Object.keys(pt).some(n => /'/.test(n))) return null;
+    const seg = new Set(g.objs.filter(o => o.k === 'seg' && !o.h && !o.uh).map(o => [o.a, o.b].sort().join('|')));
+    const joined = (p, q) => seg.has([p.id, q.id].sort().join('|'));
+    for (const ring of [['A', 'B', 'C', 'D'], ['A', 'B', 'C']]){
+      if (!ring.every(n => pt[n])) continue;
+      const ok = ring.every((n, i) => joined(pt[n], pt[ring[(i + 1) % ring.length]])); if (!ok) continue;
+      return ring.map((n, i) => { const m = ring[(i + 1) % ring.length], a = pt[n].v, b = pt[m].v; return [n + m, Math.hypot(b.x - a.x, b.y - a.y) * g.s]; });
+    }
+    return null;
   }
   /* the box of what shows, in the figure's own units (hidden helper points left out) */
   function seenBox(g, V){ return pointsBox(Object.assign({}, g, { objs: g.objs.filter(o => !o.h && !o.uh) }), V || compute(g)); }
