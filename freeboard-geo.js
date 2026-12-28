@@ -484,10 +484,11 @@
 
   /* the box of a construction in world units, for the board (selection, minimap, culling) */
   function worldBox(g){
-    const V = compute(g), b = pointsBox(g, V), fs = g.fs || 16, m = fs * 1.6;
+    // only what shows counts: a hidden helper (the circle a rhombus is built on) must not widen the frame
+    const V = compute(g), ends = new Set(), shown = g.objs.filter(o => !o.h && !o.uh), vis = (shown.forEach(o => { if (o.k === 'seg' || o.k === 'vec') ends.add(o.a).add(o.b); }), Object.assign({}, g, { objs: g.objs.filter(o => (!o.h && !o.uh) || ends.has(o.id)) })), any = vis.objs.some(o => V.get(o.id)), b = pointsBox(any ? vis : g, V), fs = g.fs || 16, m = fs * 1.6;
     let x0 = b.x - m, y0 = b.y - m, x1 = b.x + b.w + m, y1 = b.y + b.h + m;
     // infinite lines reach a little further
-    if (g.objs.some(o => !o.h && !o.uh && (o.k === 'line' || o.k === 'perp' || o.k === 'par' || o.k === 'pbis' || o.k === 'tan' || o.k === 'ray' || o.k === 'abis'))){ const E = extentBox(g, V); x0 = Math.min(x0, E.x); y0 = Math.min(y0, E.y); x1 = Math.max(x1, E.x + E.w); y1 = Math.max(y1, E.y + E.h); }
+    if (g.objs.some(o => !o.h && !o.uh && (o.k === 'line' || o.k === 'perp' || o.k === 'par' || o.k === 'pbis' || o.k === 'tan' || o.k === 'ray' || o.k === 'abis'))){ const E = extentBox(any ? vis : g, V); x0 = Math.min(x0, E.x); y0 = Math.min(y0, E.y); x1 = Math.max(x1, E.x + E.w); y1 = Math.max(y1, E.y + E.h); }
     return { x: g.x + x0 * g.s, y: g.y + y0 * g.s, w: (x1 - x0) * g.s, h: (y1 - y0) * g.s };
   }
   function hitWorld(g, x, y, tol){ const lx = (x - g.x) / g.s, ly = (y - g.y) / g.s, t = tol / g.s + (g.lw || 2); if (pick(g, lx, ly, t)) return true; return !!labelAt(g, lx, ly); }

@@ -39,6 +39,75 @@
     ['Solids', ['tetra', 'pyr4', 'prism3', 'cuboid', 'cube', 'cone', 'cyl', 'sphere']]
   ];
   const TRI = [['alt', 'Altitudes'], ['med', 'Medians'], ['bis', 'Bisectors'], ['pb', 'Perp. bisectors'], ['cc', 'Circumcircle'], ['ic', 'Incircle']];
+  /* the buttons are pictures: what each step makes, in orange (the name shows on hover and in the hint) */
+  const d = (x, y, r) => '<circle class="d" cx="' + x + '" cy="' + y + '" r="' + (r || 2.1) + '"/>';
+  const pg = (pts, cls) => '<path' + (cls ? ' class="' + cls + '"' : '') + ' d="M' + pts.map(p => p.join(' ')).join('L') + 'Z"/>';
+  const ln = (a, b, cls) => '<path' + (cls ? ' class="' + cls + '"' : '') + ' d="M' + a.join(' ') + 'L' + b.join(' ') + '"/>';
+  const tk = (x, y, a) => { const c = Math.cos(a) * 2.6, s = Math.sin(a) * 2.6; return '<path class="r" d="M' + (x - c).toFixed(1) + ' ' + (y - s).toFixed(1) + 'L' + (x + c).toFixed(1) + ' ' + (y + s).toFixed(1) + '"/>'; };
+  const ICON = {
+    move: '<path d="M16 4v24M4 16h24M16 4l-3.5 3.5M16 4l3.5 3.5M16 28l-3.5-3.5M16 28l3.5-3.5M4 16l3.5-3.5M4 16l3.5 3.5M28 16l-3.5-3.5M28 16l-3.5 3.5"/>',
+    pt: d(14, 19, 3) + '<text x="18.5" y="13">A</text>',
+    seg: ln([6, 24], [26, 8]) + d(6, 24) + d(26, 8),
+    line: ln([2, 27], [30, 5]) + d(9.5, 21) + d(22.5, 11),
+    ray: ln([6, 24], [30, 5]) + d(6, 24) + d(17, 15.3),
+    vec: ln([6, 24], [25, 9]) + '<path d="M25 9l-7.4 1.2M25 9l-2.7 7"/>' + d(6, 24),
+    poly: pg([[16, 4], [28, 13], [23, 27], [9, 27], [4, 13]]) + d(16, 4) + d(28, 13) + d(23, 27) + d(9, 27) + d(4, 13),
+    circ: '<circle cx="16" cy="16" r="11"/>' + ln([16, 16], [27, 16], 'r') + d(16, 16) + d(27, 16),
+    circ3: '<circle cx="16" cy="16" r="11"/>' + d(16, 5) + d(6.5, 21.5) + d(25.5, 21.5),
+    mid: ln([4, 20], [28, 20]) + d(4, 20) + d(28, 20) + d(16, 20, 3).replace('class="d"', 'class="d r"') + '<text x="13" y="13">M</text>',
+    perp: ln([3, 25], [29, 25]) + ln([14, 4], [14, 25], 'r') + '<path class="r" d="M14 20.5h4.5V25"/>' + d(14, 10),
+    par: ln([3, 27], [27, 15]) + ln([5, 17], [29, 5], 'r') + d(16, 11),
+    pbis: ln([5, 22], [27, 22]) + d(5, 22) + d(27, 22) + ln([16, 4], [16, 29], 'r') + tk(10.5, 22, Math.PI / 2) + tk(21.5, 22, Math.PI / 2),
+    abis: ln([5, 26], [29, 26]) + ln([5, 26], [21, 6]) + ln([5, 26], [29, 14.5], 'r') + '<path d="M13 26a8 8 0 0 0-.8-3.5M10.2 19.6a8 8 0 0 0-1.3-1.3" class="r"/>',
+    foot: pg([[16, 4], [3, 27], [29, 27]]) + '<path class="r" d="M16 4v23" stroke-dasharray="3 2.6"/><path class="r" d="M16 23h3.8v4"/>' + d(16, 27),
+    isect: ln([4, 6], [28, 27]) + ln([4, 27], [28, 6]) + d(16, 16.5, 3).replace('class="d"', 'class="d r"'),
+    tan: '<circle cx="15" cy="19" r="9"/>' + ln([2, 10], [30, 10], 'r') + d(15, 10),
+    ang: ln([5, 26], [29, 26]) + ln([5, 26], [20, 6]) + '<path class="r" d="M16 26A11 11 0 0 0 11.6 17.2"/>',
+    tick: ln([4, 16], [28, 16]) + d(4, 16) + d(28, 16) + tk(14, 16, Math.PI / 2) + tk(18, 16, Math.PI / 2),
+    dash: '<path d="M3 26L29 6" stroke-dasharray="4 3.4"/>' + d(8, 22) + d(24, 10),
+    hide: '<path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16Z"/><circle cx="16" cy="16" r="3.8"/>' + ln([6, 27], [26, 5], 'r'),
+    name: '<text x="4" y="23" style="font-size:18px">A</text><path class="r" d="M19 27.5l1-4.2 7.4-7.4 3.2 3.2-7.4 7.4Z"/>',
+    del: '<path d="M6 9h20M12.5 9V6h7v3M9 9l1.4 18h11.2L23 9M14 14v8.5M18 14v8.5"/>',
+    tri: pg([[4, 26], [28, 26], [19, 6]]),
+    iso: pg([[5, 27], [27, 27], [16, 5]]) + tk(10.5, 16, 0.46) + tk(21.5, 16, -0.46),
+    equi: pg([[4, 27], [28, 27], [16, 6.2]]) + tk(10, 16.6, 0.52) + tk(22, 16.6, -0.52) + tk(16, 27, Math.PI / 2),
+    right: pg([[5, 27], [27, 27], [5, 7]]) + '<path class="r" d="M5 22.5h4.5V27"/>',
+    rightiso: pg([[5, 27], [26, 27], [5, 6]]) + '<path class="r" d="M5 22.5h4.5V27"/>' + tk(15.5, 27, Math.PI / 2) + tk(5, 16.5, 0),
+    quad: pg([[4, 24], [12, 6], [28, 10], [24, 27]]),
+    trap: pg([[3, 26], [29, 26], [22, 8], [10, 8]]),
+    isotrap: pg([[3, 26], [29, 26], [23, 8], [9, 8]]) + tk(6, 17, 0.32) + tk(26, 17, -0.32),
+    righttrap: pg([[5, 26], [29, 26], [19, 8], [5, 8]]) + '<path class="r" d="M5 21.5h4.5V26"/>',
+    para: pg([[3, 25], [23, 25], [29, 8], [9, 8]]),
+    rect: '<rect x="4" y="8" width="24" height="16"/>',
+    rhombus: pg([[16, 3], [29, 16], [16, 29], [3, 16]]),
+    square: '<rect x="6" y="6" width="20" height="20"/>',
+    circle: '<circle cx="16" cy="16" r="11.5"/>' + d(16, 16),
+    cirtri: '<circle cx="16" cy="16" r="12" class="r"/>' + pg([[16, 4], [5.6, 22], [26.4, 22]]),
+    cirquad: '<circle cx="16" cy="16" r="12" class="r"/>' + pg([[16, 4], [27.5, 19.5], [10, 26.4], [4.4, 13]]),
+    tangents: '<circle cx="21" cy="16" r="7.5"/>' + ln([3, 16], [18.2, 23], 'r') + ln([3, 16], [18.2, 9], 'r') + d(3, 16),
+    twocirc: '<circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/>' + d(16, 9.1) + d(16, 22.9),
+    tetra: '<path d="M16 4L4 25H28ZM16 4L20 18"/><path d="M4 25L20 18 28 25" stroke-dasharray="2.6 2.2"/>',
+    pyr4: '<path d="M16 4L3 26H21L29 19M16 4L21 26M16 4L29 19"/><path d="M3 26L11 19H29M11 19L16 4" stroke-dasharray="2.6 2.2"/>',
+    prism3: '<path d="M4 10H21L28 5H11ZM4 10V27H21V10M21 27L28 22V5"/><path d="M4 27L11 22H28M11 22V5" stroke-dasharray="2.6 2.2"/>',
+    cuboid: '<path d="M3 12H21V28H3ZM3 12L11 5H29L21 12M29 5V21L21 28"/><path d="M3 28L11 21H29M11 21V5" stroke-dasharray="2.6 2.2"/>',
+    cube: '<path d="M4 10H20V26H4ZM4 10L11 4H27L20 10M27 4V20L20 26"/><path d="M4 26L11 20H27M11 20V4" stroke-dasharray="2.6 2.2"/>',
+    cone: '<path d="M5 25L16 4 27 25M5 25A11 4 0 0 0 27 25"/><path d="M5 25A11 4 0 0 1 27 25" stroke-dasharray="2.6 2.2"/>',
+    cyl: '<ellipse cx="16" cy="8" rx="10" ry="3.5"/><path d="M6 8V25M26 8V25M6 25A10 3.5 0 0 0 26 25"/><path d="M6 25A10 3.5 0 0 1 26 25" stroke-dasharray="2.6 2.2"/>',
+    sphere: '<circle cx="16" cy="16" r="12"/><path d="M4 16A12 4.2 0 0 0 28 16"/><path d="M4 16A12 4.2 0 0 1 28 16" stroke-dasharray="2.6 2.2"/>' + d(16, 16),
+    oxy: '<path d="M2 21H29M26 18.5L29 21 26 23.5M9 30V3M6.5 6L9 3 11.5 6"/><path class="r" d="M13 4.5C15 16 17.5 19 20 19S25 16 27 4.5"/>',
+    oxyz: '<path d="M12 20V3M9.5 6L12 3 14.5 6M12 20H29M26 17.5L29 20 26 22.5M12 20L3 29M3.6 25.2L3 29 6.8 28.4"/>'
+  };
+  const ico = k => ICON[k] ? '<svg viewBox="0 0 32 32" aria-hidden="true">' + ICON[k] + '</svg>' : '';
+  /* their look, the same in both apps; the button you chose is dark, never bigger (it pushed into the next one) */
+  if (!document.getElementById('geoUiCss')){ const css = document.createElement('style'); css.id = 'geoUiCss'; css.textContent =
+    '.fb-gchips.fb-gicons{gap:6px}' +
+    '.sym-chip.fb-gc.cur{transform:none !important;box-shadow:none !important}' +
+    '.sym-chip.fb-gi{width:48px !important;min-width:48px !important;height:44px !important;min-height:44px !important;padding:0 !important;display:inline-grid;place-items:center}' +
+    '.fb-gi svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;pointer-events:none}' +
+    '.fb-gi svg .d{fill:currentColor;stroke:none}.fb-gi svg .r{stroke:#ea6a12}.fb-gi svg .d.r{fill:#ea6a12}' +
+    '.fb-gi svg text{fill:currentColor;stroke:none;font:italic 700 10px Georgia,"Times New Roman",serif}' +
+    '.fb-gi.cur svg .r{stroke:#ffa45c}.fb-gi.cur svg .d.r{fill:#ffa45c}';
+    document.head.append(css); }
   const GRAPH_COLS = ['#364bfe', '#fe423c', '#14935a', '#9a3fe0', '#e07b00'];
   const isLineV = v => GEO.isLine(v), isCircV = v => GEO.isCirc(v), isPtV = v => GEO.isPt(v);
   const seen = o => !o.h && !o.uh;
@@ -272,16 +341,17 @@
     }
     function panelHTML(){
       const P = pf(), pre = H.pre, chip = (attr, val, label, cur) => '<button type="button" class="sym-chip fb-gc' + (cur ? ' cur' : '') + '" ' + attr + '="' + val + '">' + label + '</button>';
+      const pic = (attr, val, label, cur) => ICON[val] ? '<button type="button" class="sym-chip fb-gc fb-gi' + (cur ? ' cur' : '') + '" ' + attr + '="' + val + '" title="' + label + '" aria-label="' + label + '">' + ico(val) + '</button>' : chip(attr, val, label, cur);
       let h = '<div class="fb-ghint" id="' + pre + 'Hint"></div>';
-      h += '<div class="fb-gsec"><div class="fb-gh">Build</div><div class="fb-gchips">' + MODES.map(m => chip('data-gm', m[0], m[1], P.mode === m[0])).join('') + '</div>';
+      h += '<div class="fb-gsec"><div class="fb-gh">Build</div><div class="fb-gchips fb-gicons">' + MODES.map(m => pic('data-gm', m[0], m[1], P.mode === m[0])).join('') + '</div>';
       h += '<div class="fb-gopts"><label><input type="checkbox" data-go="val"' + (P.val ? ' checked' : '') + '> Show degrees</label><span>Arcs ' + [1, 2, 3].map(n => chip('data-arcs', n, String(n), P.arcs === n)).join('') + '</span></div>';
       h += '<div class="fb-gopts">' + chip('data-gx', 'new', 'New figure') + chip('data-gx', 'unhide', 'Show hidden') + '</div></div>';
-      h += '<div class="fb-gsec"><div class="fb-gh">Graphs</div><div class="fb-gchips">' + chip('data-gt', 'oxy', 'Axes Oxy') + chip('data-gt', 'oxyz', 'Axes Oxyz') + '</div>';
+      h += '<div class="fb-gsec"><div class="fb-gh">Graphs</div><div class="fb-gchips fb-gicons">' + pic('data-gt', 'oxy', 'Axes Oxy') + pic('data-gt', 'oxyz', 'Axes Oxyz') + '</div>';
       h += '<div class="fb-gin"><input type="text" id="' + pre + 'In" data-gin="1" placeholder="y = x^2 - 2x · x^2 + y^2 = 9 · A(2; 3)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="sym-chip fb-gc" data-gx="add">Add</button></div>';
       h += '<div class="fb-grange" id="' + pre + 'Range" hidden>x from <input data-r="x0" inputmode="decimal"> to <input data-r="x1" inputmode="decimal"> · y from <input data-r="y0" inputmode="decimal"> to <input data-r="y1" inputmode="decimal"></div>';
       h += '<div class="fb-gnote">Lines: y = 2x + 1 or 2x − y + 3 = 0. Conics: x^2/9 + y^2/4 = 1, y^2 = 4x, x^2/4 − y^2 = 1. Circles: (x − 1)^2 + (y + 2)^2 = 4. Points in space: M(1; 2; 3) on Oxyz.</div></div>';
       TPL.forEach(([title, ks], gi) => {
-        h += '<div class="fb-gsec"><div class="fb-gh">' + title + '</div><div class="fb-gchips">' + ks.map(k => chip('data-gt', k, GEO.TEMPLATE_NAMES[k], GP.arm === k)).join('') + '</div>';
+        h += '<div class="fb-gsec"><div class="fb-gh">' + title + '</div><div class="fb-gchips fb-gicons">' + ks.map(k => pic('data-gt', k, GEO.TEMPLATE_NAMES[k], GP.arm === k)).join('') + '</div>';
         if (!gi) h += '<div class="fb-gopts fb-gtri">With ' + TRI.map(([k, l]) => '<label><input type="checkbox" data-gtri="' + k + '"' + (P.tri[k] ? ' checked' : '') + '> ' + l + '</label>').join('') + '</div>';
         h += '</div>';
       });
