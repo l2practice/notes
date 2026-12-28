@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-geoicons-v101" />
+    <meta name="app-build" content="2026-12-28-pagecurl-v102" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -511,6 +511,8 @@
       .pages-scroll.bookmode{padding-top:12px;padding-bottom:12px;}
       .pages-col.book{position:relative;min-height:100%;justify-content:center;align-content:center;}
       .pages-col.book .page-wrap:not(.bv){display:none;}
+      /* a book keeps both halves of the spread: the cover sits on the right, and a page turning over has somewhere to land */
+      .pages-col.two.book{grid-template-columns:1fr 1fr;}
       .flip-leaf{position:absolute;z-index:20;transform-style:preserve-3d;pointer-events:none;will-change:transform;}
       .flip-leaf .ff{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 calc(10px * var(--lift,0)) calc(34px * var(--lift,0)) rgba(0,0,0,calc(.28 * var(--lift,0)));}
       .flip-leaf .ff.back{transform:rotateY(180deg);}
@@ -1276,10 +1278,10 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-geoicons-v101"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-geoicons-v101"></script>
-    <script defer src="geo-ui.js?v=2026-12-28-geoicons-v101"></script>
-    <script defer src="freeboard.js?v=2026-12-28-geoicons-v101"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-pagecurl-v102"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-pagecurl-v102"></script>
+    <script defer src="geo-ui.js?v=2026-12-28-pagecurl-v102"></script>
+    <script defer src="freeboard.js?v=2026-12-28-pagecurl-v102"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -3340,57 +3342,133 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       return c;
     }
     function blankLeaf(p){ const sz = pageSizes[p - 1], d = document.createElement('div'); d.style.width = Math.round(sz.w * scale) + 'px'; d.style.height = Math.round(sz.h * scale) + 'px'; d.style.background = '#f4f1ec'; return d; }
-    /* dir 1 = forward, -1 = back. Returns false when there is no page that way. */
-    function flipBegin(dir){
+    /* A page that turns is paper, not card: it peels from the edge your finger holds, the fold at right angles to the way
+       you pull (pull up from a lower corner and it folds on the slant), bent round a roll that squeezes the print, with the
+       next page on its back, a light along the roll and a shadow on the pages under it. It stays fixed at the spine.
+       Drawn on one canvas: the flat part, the roll in thin strips, then the part that has gone over. In "local" units the
+       spine is at u = 0 and the outer edge at u = W; a page turning back is the same picture, mirrored. */
+    function mirrorOf(c){ const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const x = m.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return m; }
+    function paperOf(p, W, H){ const k = Math.min(window.devicePixelRatio || 1, 2), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const x = c.getContext('2d'), w = wrapOf(p); x.fillStyle = (w && getComputedStyle(w).backgroundColor) || '#f4f1ec'; x.fillRect(0, 0, c.width, c.height); return c; }
+    /* where the fold is: the edge point P0 has been carried to F; the paper is fixed along the spine */
+    function curlGeom(F){
+      const W = F.W, H = F.H, P0 = F.P0, fx = F.fx, fy = F.fy, L = Math.hypot(P0[0] - fx, P0[1] - fy);
+      const Rb = Math.min(70, Math.max(18, W * .075));
+      const R = Rb * Math.min(1, L / (W * .3)) * Math.min(1, Math.max(0, fx + W) / (W * .55));   // flat again as it lands
+      if (L < .5) return { none: true };
+      const n = [(P0[0] - fx) / L, (P0[1] - fy) / L], d0 = (Math.PI * R + L) / 2;
+      let A = [P0[0] - n[0] * d0, P0[1] - n[1] * d0];
+      const over = Math.max(-A[0] * n[0] - A[1] * n[1], (0 - A[0]) * n[0] + (H - A[1]) * n[1]);   // the corners at the spine must not lift
+      if (over > 0){ A = [A[0] + n[0] * over, A[1] + n[1] * over]; }
+      return { n, A, R };
+    }
+    function curlDraw(){
+      const F = FLIP; if (!F) return; F.rq = 0;
+      const c = F.cv, x = c.getContext('2d'), W = F.W, H = F.H, k = F.k, m = F.mir ? -1 : 1, base = [k * m, 0, 0, k, k * (F.ox), k * F.oy];
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+      const g = curlGeom(F);
+      const B = () => x.setTransform(base[0], base[1], base[2], base[3], base[4], base[5]);
+      B();
+      if (g.none){ x.drawImage(F.front, 0, 0, W, H); return; }
+      const { n, A, R } = g, t = [-n[1], n[0]], BIG = 4 * (W + H), nA = n[0] * A[0] + n[1] * A[1];
+      const band = (v1, v2) => { x.beginPath(); const p = (v, s) => [A[0] + n[0] * v + t[0] * s * BIG, A[1] + n[1] * v + t[1] * s * BIG];
+        const a = p(v1, -1), b = p(v1, 1), cc = p(v2, 1), d = p(v2, -1); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(cc[0], cc[1]); x.lineTo(d[0], d[1]); x.closePath(); };
+      // the page under it is lit except right by the roll, where the turning page throws its shadow
+      const reach = R + Math.min(60, W * .09), lift = Math.min(1, (F.fx + W) / W) * Math.min(1, (W - Math.min(W, Math.hypot(F.P0[0] - F.fx, F.P0[1] - F.fy) / 2)) / (W * .25) + .2);
+      x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+      const sh = x.createLinearGradient(A[0] + n[0] * R, A[1] + n[1] * R, A[0] + n[0] * (R + reach), A[1] + n[1] * (R + reach));
+      sh.addColorStop(0, 'rgba(0,0,0,' + (.30 * Math.max(.25, lift)).toFixed(3) + ')'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = sh; band(R * .6, R + reach); x.fill(); x.restore();
+      // 1. the part still lying flat, a little darker toward the roll
+      x.save(); band(-BIG, .5); x.clip(); x.drawImage(F.front, 0, 0, W, H);
+      if (R > 1){ const gr = x.createLinearGradient(A[0] - n[0] * R * 1.6, A[1] - n[1] * R * 1.6, A[0], A[1]); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.10)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); }
+      x.restore();
+      // a strip [a, b] of the page (distance from the fold) laid where the roll puts it: f(v) = R sin(v / R)
+      const strip = (src, a, b, fa, fb, shade) => {
+        const s = (fb - fa) / (b - a), M00 = 1 + (s - 1) * n[0] * n[0], M01 = (s - 1) * n[0] * n[1], M11 = 1 + (s - 1) * n[1] * n[1], k0 = fa - s * a - (s - 1) * nA;
+        x.save(); band(Math.min(fa, fb) - .35, Math.max(fa, fb) + .35); x.clip();
+        x.transform(M00, M01, M01, M11, n[0] * k0, n[1] * k0);
+        x.drawImage(src, 0, 0, W, H); if (shade){ x.fillStyle = shade; x.fillRect(0, 0, W, H); }
+        x.restore();
+      };
+      const PI = Math.PI;
+      // the flap that has gone over throws a soft shadow on what is under it
+      const flap = () => { const pts = [[0, 0], [W, 0], [W, H], [0, H]], out = [], vOf = p => (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1] - PI * R;
+        for (let i = 0; i < 4; i++){ const p = pts[i], q = pts[(i + 1) % 4], vp = vOf(p), vq = vOf(q); if (vp >= 0) out.push(p); if ((vp >= 0) !== (vq >= 0)){ const r = vp / (vp - vq); out.push([p[0] + (q[0] - p[0]) * r, p[1] + (q[1] - p[1]) * r]); } }
+        return out.map(p => { const v = (p[0] - A[0]) * n[0] + (p[1] - A[1]) * n[1]; return [p[0] + n[0] * (PI * R - 2 * v), p[1] + n[1] * (PI * R - 2 * v)]; }); };
+      const fp = flap(), fade = F.single ? Math.max(0, Math.min(1, (F.fx + W) / (W * .6))) : 1;   // one page: what has gone over has nowhere to lie, so it fades as it lands
+      x.globalAlpha = fade;
+      if (fp.length > 2){ x.save(); x.shadowColor = 'rgba(0,0,0,.32)'; x.shadowBlur = 22 * k; x.shadowOffsetX = 0; x.shadowOffsetY = 0; x.fillStyle = '#f4f1ec'; x.beginPath(); fp.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); x.restore(); }
+      // 2. the roll, in strips: the front while it still faces you, then the back
+      if (R > .6){
+        const N = Math.max(8, Math.min(44, Math.round(PI * R / 2.2)));
+        for (let i = 0; i < N; i++){
+          const a = PI * R * i / N, b = PI * R * (i + 1) / N, th = (a + b) / 2 / R, fa = R * Math.sin(a / R), fb = R * Math.sin(b / R);
+          if (Math.abs(fb - fa) < .02) continue;
+          const front = th < PI / 2;
+          // light: darker as the paper turns away, a bright line along the top of the roll, the back shaded toward the crease
+          const lit = front ? 'rgba(0,0,0,' + (.30 * Math.pow(Math.sin(th), 2)).toFixed(3) + ')' : (th < PI * .62 ? 'rgba(255,255,255,' + (.38 * (1 - (th - PI / 2) / (PI * .12))).toFixed(3) + ')' : 'rgba(0,0,0,' + (.20 * (th - PI * .62) / (PI * .38)).toFixed(3) + ')');
+          x.globalAlpha = front ? 1 : fade; strip(front ? F.front : F.back, a, b, fa, fb, lit);
+        }
+      }
+      x.globalAlpha = fade;
+      // 3. the part that has gone right over: the back of the page, mirrored across the fold
+      x.save(); band(-BIG, .3); x.clip();
+      const k0 = PI * R + 2 * nA; x.transform(1 - 2 * n[0] * n[0], -2 * n[0] * n[1], -2 * n[0] * n[1], 1 - 2 * n[1] * n[1], n[0] * k0, n[1] * k0);
+      x.beginPath(); x.rect(0, 0, W, H); x.clip();
+      x.drawImage(F.back, 0, 0, W, H);
+      const gb = x.createLinearGradient(A[0] + n[0] * PI * R, A[1] + n[1] * PI * R, A[0] + n[0] * (PI * R + Math.max(30, R * 2.5)), A[1] + n[1] * (PI * R + Math.max(30, R * 2.5)));
+      gb.addColorStop(0, 'rgba(0,0,0,.14)'); gb.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gb; x.fillRect(0, 0, W, H);
+      x.restore(); x.globalAlpha = 1;
+    }
+    const curlAsk = () => { if (FLIP && !FLIP.rq) FLIP.rq = requestAnimationFrame(curlDraw); };
+    /* dir 1 = forward, -1 = back. Returns false when there is no page that way. at: the finger's height on the page (0..1) */
+    function flipBegin(dir, at){
       if (FLIP || !isBook()) return false;
       const cur = spreadOf(currentPage), two = cur.length === 2, n = pageSizes.length, s = spreadPages(cur);
       const nextP = dir > 0 ? Math.max(...s) + 1 : Math.min(...s) - 1; if (nextP < 1 || nextP > n) return false;
       const nxt = spreadOf(nextP), col = $('#pagesCol');
-      let slotP, origin, front, back, from, to, during, end = spreadPages(nxt);
+      let slotP, front, back, during, end = spreadPages(nxt), mir = false, rev = false;
       if (two){
-        if (dir > 0){ slotP = cur[1] || cur[0]; origin = 'left'; front = slotP; back = nxt[0]; from = 0; to = -180; during = [cur[0], nxt[1]].filter(Boolean); }
-        else { slotP = cur[0] || cur[1]; origin = 'right'; front = slotP; back = nxt[1]; from = 0; to = 180; during = [nxt[0], cur[1]].filter(Boolean); }
-      } else {
-        slotP = cur[0]; origin = 'left';
-        if (dir > 0){ front = cur[0]; back = null; from = 0; to = -180; during = [nxt[0]]; }
-        else { front = nxt[0]; back = null; from = -180; to = 0; during = [cur[0]]; }
+        if (dir > 0){ slotP = cur[1] || cur[0]; front = slotP; back = nxt[0]; during = [cur[0], nxt[1]].filter(Boolean); }
+        else { slotP = cur[0] || cur[1]; front = slotP; back = nxt[1]; during = [nxt[0], cur[1]].filter(Boolean); mir = true; }
+      } else {   // one page at a time: forward it peels away; back, the page before comes down over this one
+        slotP = cur[0];
+        if (dir > 0){ front = cur[0]; back = null; during = [nxt[0]]; }
+        else { front = nxt[0]; back = null; during = [cur[0]]; rev = true; }
       }
       const sw = wrapOf(slotP); if (!sw) return false;
-      const box = { l: sw.offsetLeft, t: sw.offsetTop, w: sw.offsetWidth, h: sw.offsetHeight };
-      const leaf = document.createElement('div'); leaf.className = 'flip-leaf';
-      Object.assign(leaf.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px', transformOrigin: origin + ' center' });
-      const face = (p, cls) => { const f = document.createElement('div'); f.className = 'ff ' + cls; f.appendChild(p ? snapPage(p) : blankLeaf(slotP)); const sh = document.createElement('div'); sh.className = 'fshade'; f.appendChild(sh); return f; };
-      leaf.appendChild(face(front, 'front')); leaf.appendChild(face(back, 'back'));
-      const under = document.createElement('div'); under.className = 'flip-under';
-      Object.assign(under.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
+      const box = { l: sw.offsetLeft, t: sw.offsetTop, w: sw.offsetWidth, h: sw.offsetHeight }, W = box.w, H = box.h;
+      const fs = front ? snapPage(front) : paperOf(slotP, W, H), bs = back ? snapPage(back) : paperOf(slotP, W, H);
+      // in local units the spine is on the left: a page turning back is drawn mirrored, so its pictures are mirrored first
+      let frontL = mir ? mirrorOf(fs) : fs, backL = mir ? bs : mirrorOf(bs);
+      if (!two){ backL = document.createElement('canvas'); backL.width = fs.width; backL.height = fs.height; const bx = backL.getContext('2d'); bx.drawImage(fs, 0, 0); bx.fillStyle = 'rgba(246,243,238,.84)'; bx.fillRect(0, 0, fs.width, fs.height); }   // one page: its own print shows through the back
+      const k = Math.min(window.devicePixelRatio || 1, 2), pad = Math.round(Math.min(80, W * .12)), padY = Math.round(H * .3);
+      const cv = document.createElement('canvas'); cv.className = 'flip-curl';
+      const cw = 2 * W + 2 * pad, ch = H + 2 * padY; cv.width = Math.round(cw * k); cv.height = Math.round(ch * k);
+      Object.assign(cv.style, { position: 'absolute', zIndex: 20, pointerEvents: 'none', width: cw + 'px', height: ch + 'px', top: (box.t - padY) + 'px', left: (mir ? box.l - pad : box.l - W - pad) + 'px' });
       bookVis = during; applyView();
-      // the page under the turning one is where the turning one was; the leaf goes on top of it
-      col.appendChild(under); col.appendChild(leaf);
+      col.appendChild(cv);
       during.forEach(q => renderPage(q));
-      FLIP = { dir, leaf, under, from, to, t: 0, origin, end, start: cur, two, slotW: box.w, raf: 0 };
-      flipSet(0); return true;
+      const y0 = H * (at === undefined ? .86 : Math.max(.04, Math.min(.96, at)));   // where the finger took hold
+      FLIP = { dir, cv, k, W, H, mir, rev, single: !two, ox: mir ? W + pad : W + pad, oy: padY, front: frontL, back: backL, P0: [W, y0], fx: rev ? -W : W, fy: y0, end, start: cur, two, slotW: W, raf: 0, rq: 0 };
+      curlDraw(); return true;
     }
-    function flipSet(t){
-      const F = FLIP; if (!F) return; F.t = Math.max(0, Math.min(1, t));
-      const e = F.t, th = F.from + (F.to - F.from) * e, a = Math.abs(th) * Math.PI / 180, lift = Math.sin(a);
-      F.leaf.style.transform = 'perspective(' + Math.round(F.slotW * 5) + 'px) rotateY(' + th.toFixed(2) + 'deg)';
-      F.leaf.style.setProperty('--lift', lift.toFixed(3));
-      const fs = F.leaf.querySelectorAll('.fshade');
-      fs[0].style.opacity = (lift * .55).toFixed(3); fs[1].style.opacity = (lift * .35).toFixed(3);
-      // the shadow the turning page throws on the one under it fades as it opens up
-      const seen = F.from === -180 ? 1 - e : e; F.under.style.opacity = (Math.sin(Math.min(1, seen) * Math.PI) * .9 + (seen < .5 ? (1 - seen * 2) * .25 : 0)).toFixed(3);
-      F.under.style.background = 'linear-gradient(to ' + (F.origin === 'left' ? 'right' : 'left') + ', rgba(0,0,0,.28), rgba(0,0,0,0) ' + Math.round(20 + 60 * (1 - seen)) + '%)';
-    }
+    /* how far over it is, 0 (lying where it was) to 1 (turned) */
+    const flipT = F => F.rev ? (F.fx + F.W) / (2 * F.W) : (F.W - F.fx) / (2 * F.W);
     function flipAnimate(toT, done){
       const F = FLIP; if (!F) return; cancelAnimationFrame(F.raf);
-      const t0 = F.t, dist = Math.abs(toT - t0), dur = (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 520) * Math.max(.35, dist), st = performance.now();
-      const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-      const tick = now => { const u = Math.min(1, (now - st) / dur); flipSet(t0 + (toT - t0) * ease(u)); if (u < 1) F.raf = requestAnimationFrame(tick); else done(); };
+      const f0 = [F.fx, F.fy], gx = F.rev ? (toT ? F.W : -F.W) : (toT ? -F.W : F.W), g1 = [gx, F.P0[1]];
+      const dist = Math.abs(g1[0] - f0[0]) / (2 * F.W), still = Math.hypot(f0[0] - F.P0[0], f0[1] - F.P0[1]) < 2 || Math.abs(f0[0] + F.W) < 2;
+      const dur = (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 640) * Math.max(.32, dist), st = performance.now();
+      const ease = u => 1 - Math.pow(1 - u, 3);
+      const tick = now => { const u = Math.min(1, (now - st) / dur), e = still ? (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : ease(u);
+        F.fx = f0[0] + (g1[0] - f0[0]) * e; F.fy = f0[1] + (g1[1] - f0[1]) * e - (still ? F.H * .07 * Math.sin(Math.PI * e) : 0);   // a page turned by a key lifts a little on its way over
+        curlDraw(); if (u < 1) F.raf = requestAnimationFrame(tick); else done(); };
       F.raf = requestAnimationFrame(tick);
     }
     function flipEnd(commit){
-      const F = FLIP; if (!F) return; FLIP = null; cancelAnimationFrame(F.raf);
-      F.leaf.remove(); F.under.remove();
+      const F = FLIP; if (!F) return; FLIP = null; cancelAnimationFrame(F.raf); cancelAnimationFrame(F.rq);
+      F.cv.remove();
       bookVis = commit ? F.end : spreadPages(F.start);
       currentPage = bookVis[0] || currentPage; applyView(); bookVis.forEach(q => renderPage(q)); updatePageInd();
       if (commit) prefetchBook();
@@ -3409,13 +3487,17 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       sc.addEventListener('pointermove', e => {
         if (!d || e.pointerId !== d.id) return;
         const dx = e.clientX - d.x, dy = e.clientY - d.y; d.hist.push([e.clientX, performance.now()]); if (d.hist.length > 6) d.hist.shift();
-        if (!d.on){ if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3){ if (!flipBegin(dx < 0 ? 1 : -1)){ d = null; return; } d.on = true; d.x = e.clientX; } else return; }
-        const F = FLIP; if (!F) return; flipSet(Math.abs(e.clientX - d.x) / (F.slotW * (F.two ? 1.6 : 1.1)) * (Math.sign(e.clientX - d.x) === -F.dir ? 1 : 0));
+        if (!d.on){ if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3){
+            const sw = wrapOf(currentPage), r = sw ? sw.getBoundingClientRect() : null;
+            if (!flipBegin(dx < 0 ? 1 : -1, r ? (d.y - r.top) / r.height : undefined)){ d = null; return; } d.on = true; d.x = e.clientX; d.y = e.clientY; d.f0 = [FLIP.fx, FLIP.fy]; } else return; }
+        // the edge you hold follows the finger, up and down too: the fold turns with it
+        const F = FLIP; if (!F) return; const g = F.two ? 1.12 : 1.25, lx = (F.mir ? -1 : 1) * (e.clientX - d.x) * g, ly = (e.clientY - d.y) * .9;
+        F.fx = Math.max(-F.W, Math.min(F.W, d.f0[0] + lx)); F.fy = Math.max(-F.H * .25, Math.min(F.H * 1.25, d.f0[1] + ly)); curlAsk();
       }, true);
       const up = e => {
         if (!d || e.pointerId !== d.id) return; const was = d; d = null; if (!was.on || !FLIP) return;
         const h = was.hist, v = h.length > 1 ? (h[h.length - 1][0] - h[0][0]) / Math.max(1, h[h.length - 1][1] - h[0][1]) : 0, F = FLIP;
-        const go = F.t > .33 || v * -F.dir > .45;
+        const lv = v * (F.mir ? -1 : 1), go = F.rev ? (flipT(F) > .3 || lv > .45) : (flipT(F) > .3 || lv < -.45);
         flipAnimate(go ? 1 : 0, () => flipEnd(go));
       };
       sc.addEventListener('pointerup', up, true); sc.addEventListener('pointercancel', up, true);
