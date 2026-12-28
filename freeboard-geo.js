@@ -492,7 +492,17 @@
   }
   function hitWorld(g, x, y, tol){ const lx = (x - g.x) / g.s, ly = (y - g.y) / g.s, t = tol / g.s + (g.lw || 2); if (pick(g, lx, ly, t)) return true; return !!labelAt(g, lx, ly); }
 
-  window.FBGeo = { compute, draw, pick, pickAll, labelAt, nextName, addObj, removeObj, dragTo, draggable, paramOn, readInput, compile, templates: T, TEMPLATE_NAMES, worldBox, hitWorld, isPt, isLine, isCirc };
+  /* its size in board units, for the label while it is drawn: a radius (and height) for a round figure, else width and height */
+  function sizeOf(g){
+    const V = compute(g), free = id => { const q = g.objs.find(o => o.id === id); return q && q.k === 'pt'; };   // a circle about a point of its own, not a circumcircle
+    const c = g.objs.find(o => (o.k === 'circ' || o.k === 'sph' || o.k === 'cone' || o.k === 'cyl') && !o.h && o.o && o.p && free(o.o));
+    if (c){ const O = V.get(c.o), A = V.get(c.p); if (O && A && isPt(O) && isPt(A)){ const S = c.s && V.get(c.s); return { r: Math.hypot(A.x - O.x, A.y - O.y) * g.s, h: S && isPt(S) ? Math.hypot(S.x - O.x, S.y - O.y) * g.s : undefined }; } }
+    if (g.objs.some(o => o.k === 'axes' || o.k === 'axes3')) return null;
+    const b = seenBox(g, V); return { w: b.w * g.s, h: b.h * g.s };
+  }
+  /* the box of what shows, in the figure's own units (hidden helper points left out) */
+  function seenBox(g, V){ return pointsBox(Object.assign({}, g, { objs: g.objs.filter(o => !o.h && !o.uh) }), V || compute(g)); }
+  window.FBGeo = { sizeOf, seenBox, compute, draw, pick, pickAll, labelAt, nextName, addObj, removeObj, dragTo, draggable, paramOn, readInput, compile, templates: T, TEMPLATE_NAMES, worldBox, hitWorld, isPt, isLine, isCirc };
 
   /* the Annotation stroke helpers learn about constructions (boards only ever hold them) */
   // at = where the item is among the arguments (drawStroke takes the canvas first)

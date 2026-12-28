@@ -112,17 +112,6 @@
 #freeboardView .fb-msec .fb-mh{font:600 11px/1 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7b6a5c;margin-right:4px}
 #freeboardView .fb-panel .fb-msec .shape-btn{width:auto;height:38px;border-radius:10px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;font:500 12.5px "Be Vietnam Pro",system-ui,sans-serif;color:inherit}
 #freeboardView .fb-panel .fb-msec .shape-btn svg{width:26px;height:26px;flex:none}
-.fb-mpop{position:fixed;z-index:2147483000;background:#fffdfb;color:#252b39;border:1px solid #0000001a;border-radius:16px;box-shadow:0 14px 40px #0002,0 2px 6px #0001;padding:12px;width:248px;font:13px/1.35 "Be Vietnam Pro",system-ui,sans-serif}
-.fb-mpop[hidden]{display:none}
-.fb-mpop .fb-mt{font-weight:600;font-size:13.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.fb-mpop .fb-mt b{font-weight:700;font-size:15px}
-.fb-mpop .fb-mrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.fb-mpop button{font:inherit;border:1px solid #0000001f;background:#fff;color:inherit;border-radius:10px;padding:6px 11px;min-height:34px;cursor:pointer}
-.fb-mpop button.cur{background:#252b39;color:#fff;border-color:#252b39}
-.fb-mpop label{display:block;font-size:12px;color:#6b6259;margin:2px 0 4px}
-.fb-mpop .fb-mreal{display:flex;gap:6px}
-.fb-mpop input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid #0000002a;border-radius:10px;padding:6px 9px;background:#fff;color:inherit}
-.fb-mpop .fb-mnote{font-size:11.5px;color:#7a7067;margin-top:6px}
 #freeboardView .fb-ghint{position:sticky;top:0;z-index:1;margin:0 -12px 6px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#5b4a3e;background:#fbf4ee;border-block:1px solid #efe4da}
 #freeboardView .fb-ghint.err{color:#b4261b;background:#fdeceb}
 #freeboardView .fb-gsec{padding:6px 0 8px;border-bottom:1px solid #efe6de}
@@ -764,6 +753,7 @@
     }
     else if (t === 'shape'){ G = { kind: 'shape', x0: x, y0: y, moved: false, hadSel: S.sel.length > 0, st: shapeAt(x, y, x, y) }; S.sel = []; }
     else if (t === 'text'){ const id = hitTop(x, y); G = { kind: 'tap', x, y, note: id && isNoteId(id) ? id : null, cx: e.clientX, cy: e.clientY }; }
+    else if (t === 'geo' && GP.arm){ G = { kind: 'gtpl', k: GP.arm, x0: x, y0: y, moved: false, cur: null }; }
     else if (t === 'geo'){ G = { kind: 'geo', x0: x, y0: y, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V), moved: false, touch: e.pointerType !== 'mouse', drag: geoGrab(x, y, e.pointerType !== 'mouse') }; }
     redraw();
   }
@@ -782,7 +772,7 @@
     let s;
     if (MEAS && (P.shape.k === 'mlen' || P.shape.k === 'mang')){   // a measure: thin line, the text at a size you can read at this zoom
       const z = S.V.z, k = P.shape.k === 'mlen' ? 'len' : 'ang';
-      return MEAS.make(k, x0, y0, x1, y1, apex || null, { id: uid(), c: P.color.pen, sw: rr(Math.max(.9, Math.min(2.2, P.width.pen * .7)) / z), fs: rr(15 / z), u: P.meas.u, f: 1 });
+      return MEAS.make(k, x0, y0, x1, y1, apex || null, { id: uid(), c: P.color.pen, sw: rr(Math.max(.9, Math.min(2.2, P.width.pen * .7)) / z), fs: rr(15 / z), u: MEAS.unit(), f: 1 });
     }
     if (P.shape.k === 'caret') s = caretFromDrag(x0, y0, x1, y1, apex || null, !apex);
     else s = makeShape(x0, y0, x1, y1, P.shape);
@@ -806,6 +796,7 @@
       try { G.pred = e.getPredictedEvents().filter(ev => Number.isFinite(ev.clientX) && !(ev.clientX === 0 && ev.clientY === 0)).slice(-3).map(ev => toWorld(ev.clientX, ev.clientY)); } catch (er) { G.pred = null; }
     }
     if (liveOnly(G)) penFrame(); else redraw();
+    sizePill(e);
   }, { passive: false });
 
   function step(e, x, y){
@@ -836,6 +827,12 @@
       } else if (P.shape.k === 'caret'){   // up to the apex, pause there (it locks), then down to the right foot
         g.st = shapeAt(g.x0, g.y0, x, y, g.apex); if (!g.apex){ g.st.x3 = g.st.x2; g.st.y3 = g.st.y2; g.cx = x; g.cy = y; clearTimeout(g.timer); g.timer = setTimeout(() => { if (G === g && !g.apex && Math.hypot(g.cx - g.x0, g.cy - g.y0) * z > 14){ g.apex = [g.cx, g.cy]; try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } }, 380); }
       } else g.st = shapeAt(g.x0, g.y0, x, y);
+    } else if (g.kind === 'gtpl'){
+      if (!g.moved && Math.hypot(x - g.x0, y - g.y0) * z < 6) return;
+      const f = tplIn(g.k, g.x0, g.y0, x, y); if (!f) return;
+      if (!g.moved){ g.moved = true; pushUndo(); S.ink = S.ink.concat([f]); }
+      else { S.ink = S.ink.slice(); S.ink[S.ink.length - 1] = f; }
+      g.cur = f;
     } else if (g.kind === 'geo'){
       if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
       g.moved = true;
@@ -954,8 +951,15 @@
   stage.addEventListener('touchmove', e => { if (e.cancelable && ownTouch(e)) e.preventDefault(); }, { passive: false });
   document.addEventListener('selectstart', e => { const t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target; if (t && t.closest && t.closest('.fb-stage') && ownTouch({ target: t })) e.preventDefault(); }, true);
   stage.addEventListener('pointercancel', e => up(e, true));
-  function abortGesture(){ const g = G; G = null; if (g) clearTimeout(g.timer); redraw(); }
+  /* while a shape is drawn or stretched, its size by the pen: length and slope, width × height, radius … */
+  function sizePill(e){
+    if (!MEAS) return; const g = G;
+    const st = !g ? null : g.kind === 'gtpl' ? g.cur : g.kind === 'shape' && g.moved ? g.st : g.kind === 'resize' && g.moved && g.items && g.items.length === 1 && g.items[0].kind === 'ink' ? g.items[0].cur : null;
+    const t = st ? MEAS.sizeText(st, 96) : ''; if (t) MEAS.pill(t, e.clientX, e.clientY); else MEAS.pillHide();
+  }
+  function abortGesture(){ if (MEAS) MEAS.pillHide(); const g = G; G = null; if (g) clearTimeout(g.timer); redraw(); }
   function finishGesture(g, cancelled, e){
+    if (MEAS) MEAS.pillHide();
     G = null; clearTimeout(g.timer); stage.classList.remove('dragging');
     if (g.kind === 'pan'){ saveViewSoon(); redraw(); return; }
     if (g.kind === 'draw'){
@@ -987,6 +991,11 @@
     }
     if (g.kind === 'erase'){ if (g.changed) changed(); else redraw(); return; }
     if (g.kind === 'mlabel'){ S.sel = [g.id]; redraw(); if (!cancelled) measPop(g.id, g.cx, g.cy); return; }
+    if (g.kind === 'gtpl'){
+      if (!g.moved || !g.cur){ geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ': drag on the board to draw it. Its size shows as you go.'; geoHint(); redraw(); return; }
+      GP.arm = null; S.geoId = g.cur.id; GP.gid = g.cur.id; GP.ids = []; P.geo.mode = 'move'; savePrefs(); syncGeoPanel();
+      geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ' drawn. Drag its free points to fit your problem.'; geoHint(); changed(); return;
+    }
     if (g.kind === 'geo'){ if (g.moved){ if (g.cur) changed(); else { saveViewSoon(); redraw(); } return; } if (!cancelled) geoTap(g.x0, g.y0, g.touch); return; }
     if (g.kind === 'lasso'){
       const poly = g.pts; if (poly.length < 3){ S.sel = []; redraw(); return; }
@@ -1046,7 +1055,7 @@
     if (mod && k === 'd'){ e.preventDefault(); duplicateSel(); return; }
     if (mod && k === 'a'){ e.preventDefault(); setTool('select'); S.sel = S.ink.map(s => s.id).concat(S.notes.map(n => n.id)); redraw(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length){ e.preventDefault(); deleteSel(); return; }
-    if (e.key === 'Escape'){ if (mpop && !mpop.hidden){ measHide(); return; } if (P.tool === 'geo' && GP.ids.length){ geoReset(); return; } if (S.sel.length){ S.sel = []; redraw(); } hidePops(); return; }
+    if (e.key === 'Escape'){ if (MEAS && MEAS.cardShown()){ measHide(); return; } if (P.tool === 'geo' && GP.ids.length){ geoReset(); return; } if (S.sel.length){ S.sel = []; redraw(); } hidePops(); return; }
     if (e.key === ' ' && !e.repeat){ spaceDown = true; stage.classList.add('panning'); e.preventDefault(); return; }
     if (mod || e.altKey) return;
     const T = { p: 'pen', h: 'hl', e: 'eraser', v: 'select', s: 'select', t: 'text', g: window.FBGeo ? 'geo' : null }[k];
@@ -1084,6 +1093,7 @@
   const optPane = () => tools.firstElementChild && tools.firstElementChild.tagName === 'SPAN' && tools.firstElementChild.getAttribute('aria-hidden') === 'true' ? tools.firstElementChild : null;
   function rebuildTools(){ const pane = optPane(); buildTools(); if (pane) tools.prepend(pane); }
   function setTool(t){
+    if (t !== 'geo') GP.arm = null;
     if (t === 'sym'){ if (P.shape.k !== 'sym'){ const last = P.lastSym; P.shape = last || { k: 'sym', o: 0, txt: 'NP', ring: false, it: false, txt2: '' }; } t = 'shape'; openPanel('sym'); }
     else if (t === 'shape'){ if (P.shape.k === 'sym') P.shape = P.lastShape || { k: 'rect', o: 0 }; openPanel('shape'); }
     else if (t === 'geo'){ openPanel('geo'); }
@@ -1167,48 +1177,10 @@
       '<button type="button" class="shape-btn' + cur('mang') + '" data-k="mang" data-o="0" title="Angle: put the pen on the corner, draw the first arm, pause, then draw the second. The size shows by the arc."><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 23H5L19 6"/><path d="M12.5 23a7.5 7.5 0 0 0-2.3-6.2"/></svg>Angle</button></div>';
   }
   function measLabelAt(x, y){ const tol = 5 / S.V.z; for (let i = S.ink.length - 1; i >= 0; i--){ const st = S.ink[i]; if (st.t === 'meas' && MEAS.onLabel(st, x, y, tol)) return st.id; } return null; }
-  let mpop = null;
-  function measHide(){ if (mpop) mpop.hidden = true; }
-  /* the card under a measure's number: the unit, or how long the line really is (it then keeps that scale when you stretch it) */
+  function measHide(){ if (MEAS) MEAS.cardHide(); }
   function measPop(id, cx, cy){
-    const i = findIdx(S.ink, id); if (i < 0) return; const st = S.ink[i];
-    if (!mpop){ mpop = document.createElement('div'); mpop.className = 'fb-mpop'; mpop.hidden = true; document.body.appendChild(mpop);
-      mpop.addEventListener('click', e => { const b = e.target.closest('button'); if (b) measAct(b); });
-      mpop.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = mpop.querySelector('[data-mset]'); if (b) measAct(b); } if (e.key === 'Escape') measHide(); });
-      document.addEventListener('pointerdown', e => { if (mpop && !mpop.hidden && !mpop.contains(e.target)) measHide(); }, true);
-    }
-    mpop.dataset.id = id;
-    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    if (st.k === 'ang'){
-      mpop.innerHTML = '<div class="fb-mt">Angle <b>' + esc(MEAS.text(st)) + '</b></div><div class="fb-mrow">' +
-        '<button type="button" data-mang="deg" class="' + (st.rad ? '' : 'cur') + '">Degrees</button><button type="button" data-mang="rad" class="' + (st.rad ? 'cur' : '') + '">Radians</button>' +
-        '<button type="button" data-mang="out" class="' + (st.out ? 'cur' : '') + '" title="Measure the other side of the corner (more than 180°)">Outside</button></div>' +
-        '<div class="fb-mnote">Drag the round handles to change the arms. They click into place at 15°, 30°, 45°, 60°, 90° …</div>';
-    } else {
-      const u = st.u || 'cm', real = MEAS.value(st);
-      mpop.innerHTML = '<div class="fb-mt">Length <b>' + esc(MEAS.text(st)) + '</b></div><div class="fb-mrow">' +
-        MEAS.UNITS.map(k => '<button type="button" data-munit="' + k + '" class="' + (k === u ? 'cur' : '') + '">' + k + '</button>').join('') + '</div>' +
-        '<label for="fbMReal">Real length (' + esc(u) + '), for a drawing to scale</label><div class="fb-mreal"><input id="fbMReal" type="number" inputmode="decimal" min="0" step="any" value="' + esc(+real.toPrecision(6)) + '"><button type="button" data-mset="1">Set</button></div>' +
-        (st.f && st.f !== 1 ? '<div class="fb-mrow" style="margin:8px 0 0"><button type="button" data-mreset="1">Back to the true length</button></div>' : '') +
-        '<div class="fb-mnote">' + (st.f && st.f !== 1 ? 'Drawn to scale. Stretch it and the length follows.' : 'Measured as printed at 100% (96 px to the inch).') + '</div>';
-    }
-    mpop.hidden = false;
-    const w = mpop.offsetWidth, h = mpop.offsetHeight;
-    mpop.style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px';
-    mpop.style.top = (cy + 18 + h < innerHeight - 8 ? cy + 18 : Math.max(8, cy - 18 - h)) + 'px';
-  }
-  function measAct(b){
-    const id = mpop.dataset.id, i = findIdx(S.ink, id); if (i < 0){ measHide(); return; }
-    const st = S.ink[i], patch = {};
-    if (b.dataset.munit){ patch.u = b.dataset.munit; P.meas.u = patch.u; savePrefs(); }
-    else if (b.dataset.mset){ const v = parseFloat(String(mpop.querySelector('#fbMReal').value).replace(',', '.')); if (!(v > 0)){ toast('Type a length bigger than 0.'); return; } patch.f = MEAS.setReal(st, v); }
-    else if (b.dataset.mreset) patch.f = 1;
-    else if (b.dataset.mang === 'deg') patch.rad = false;
-    else if (b.dataset.mang === 'rad') patch.rad = true;
-    else if (b.dataset.mang === 'out') patch.out = !st.out;
-    else return;
-    pushUndo(); S.ink = S.ink.slice(); const c = Object.assign({}, st, patch); if (c.rad === false) delete c.rad; if (c.out === false) delete c.out; if (c.f === 1) delete c.f; S.ink[i] = c; changed();
-    const r = mpop.getBoundingClientRect(); measPop(id, r.left + r.width / 2, r.top - 18);   // stays open where it is, with the new value
+    const i = findIdx(S.ink, id); if (i < 0) return;
+    MEAS.cardOpen(S.ink[i], cx, cy, c => { const j = findIdx(S.ink, id); if (j < 0) return null; pushUndo(); S.ink = S.ink.slice(); S.ink[j] = c; changed(); return c; });
   }
   function lineRow(){ return '<div class="ls-row">' + LINE_STYLES.map(([id, label, da]) => '<button type="button" class="ls-btn' + ((P.ls || 'solid') === id ? ' cur' : '') + '" data-ls="' + id + '" title="' + label + '"><svg viewBox="0 0 40 12"><path d="M3 6H37" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/></svg></button>').join('') + '</div>'; }
   function markPanels(){
@@ -1474,11 +1446,26 @@
     return [(cx - S.V.x) / S.V.z, (cy - S.V.y) / S.V.z];
   }
   function geoPlace(g){ pushUndo(); S.ink = S.ink.concat([g]); S.geoId = g.id; GP.gid = g.id; GP.ids = []; changed(); }
+  /* a ready-made figure is not put down at once: pick it, then drag it out on the board, its size shown as it grows */
   function geoTemplate(k){
-    const t = GEO.templates[k](P.geo.tri), [cx, cy] = viewMid(), g = newGeo(cx, cy, t.objs); g.n = t.n;
-    { const room = Math.min(W, (H - 40)) * (W < 640 ? .42 : .7), wb = FBGeo.worldBox(Object.assign({}, g, { x: 0, y: 0, s: 1 })), f = Math.min(1, room / Math.max(wb.w, wb.h)); g.s *= f; g.lw /= f; g.fs /= f; }   // lines and names keep their size on screen
-    if (k === 'oxy' || k === 'oxyz') g.lw = Math.max(1.4, Math.min(3, P.width.pen));
-    geoPlace(g); P.geo.mode = 'move'; savePrefs(); syncGeoPanel(); geoMsg = (GEO.TEMPLATE_NAMES[k] || 'Figure') + ' placed. Drag its free points to fit your problem.'; geoHint();
+    if (k === 'oxy' || k === 'oxyz'){   // axes have no size to choose: they go in the middle of the view
+      const t = GEO.templates[k](P.geo.tri), [cx, cy] = viewMid(), g = newGeo(cx, cy, t.objs); g.n = t.n;
+      { const room = Math.min(W, (H - 40)) * (W < 640 ? .42 : .7), wb = FBGeo.worldBox(Object.assign({}, g, { x: 0, y: 0, s: 1 })), f = Math.min(1, room / Math.max(wb.w, wb.h)); g.s *= f; g.lw /= f; g.fs /= f; }   // lines and names keep their size on screen
+      g.lw = Math.max(1.4, Math.min(3, P.width.pen));
+      GP.arm = null; geoPlace(g); P.geo.mode = 'move'; savePrefs(); syncGeoPanel(); geoMsg = (GEO.TEMPLATE_NAMES[k] || 'Figure') + ' placed. Drag its free points to fit your problem.'; geoHint(); return;
+    }
+    GP.arm = GP.arm === k ? null : k; syncGeoPanel();
+    geoMsg = GP.arm ? (GEO.TEMPLATE_NAMES[k] || 'Figure') + ': drag on the board, from one corner to the other. Its size shows as you go.' : ''; geoHint();
+  }
+  /* the figure k, fitted to the box dragged from (x0, y0) to (x1, y1); it keeps its shape and grows from the corner where the drag began */
+  function tplIn(k, x0, y0, x1, y1){
+    const t = GEO.templates[k](P.geo.tri), z = S.V.z, g = newGeo(0, 0, t.objs); g.n = t.n;
+    const dw = Math.abs(x1 - x0), dh = Math.abs(y1 - y0); if (Math.max(dw, dh) * z < 6) return null;
+    const b = FBGeo.seenBox(g); if (!(b.w > 0 || b.h > 0)) return null;
+    const s = Math.max(b.w > 0 ? dw / b.w : 0, b.h > 0 ? dh / b.h : 0);   // what shows of the figure spans the drag; it keeps its shape
+    g.s = s; g.lw = Math.max(1.4, Math.min(5, P.width.pen)) / (s * z); g.fs = 17 / (s * z);   // lines and names keep their size on screen
+    g.x = r1((x1 >= x0 ? x0 : x0 - b.w * s) - b.x * s); g.y = r1((y1 >= y0 ? y0 : y0 - b.h * s) - b.y * s);
+    return g;
   }
   const GRAPH_COLS = ['#364bfe', '#fe423c', '#14935a', '#9a3fe0', '#e07b00'];
   function geoGraph(text){
@@ -1520,16 +1507,16 @@
     h += '<div class="fb-grange" id="fbGeoRange" hidden>x from <input data-r="x0" inputmode="decimal"> to <input data-r="x1" inputmode="decimal"> · y from <input data-r="y0" inputmode="decimal"> to <input data-r="y1" inputmode="decimal"></div>';
     h += '<div class="fb-gnote">Lines: y = 2x + 1 or 2x − y + 3 = 0. Conics: x^2/9 + y^2/4 = 1, y^2 = 4x, x^2/4 − y^2 = 1. Circles: (x − 1)^2 + (y + 2)^2 = 4. Points in space: M(1; 2; 3) on Oxyz.</div></div>';
     GEO_TPL.forEach(([title, ks], gi) => {
-      h += '<div class="fb-gsec"><div class="fb-gh">' + title + '</div><div class="fb-gchips">' + ks.map(k => chip('data-gt', k, GEO.TEMPLATE_NAMES[k])).join('') + '</div>';
+      h += '<div class="fb-gsec"><div class="fb-gh">' + title + '</div><div class="fb-gchips">' + ks.map(k => chip('data-gt', k, GEO.TEMPLATE_NAMES[k], GP.arm === k)).join('') + '</div>';
       if (!gi) h += '<div class="fb-gopts fb-gtri">With ' + GEO_TRI.map(([k, l]) => '<label><input type="checkbox" data-gtri="' + k + '"' + (P.geo.tri[k] ? ' checked' : '') + '> ' + l + '</label>').join('') + '</div>';
       h += '</div>';
     });
     return h;
   }
-  function syncGeoPanel(){ const b = $('#fbGeoBody'); if (!b || $('#fbGeoPanel').hidden) return; b.querySelectorAll('[data-gm]').forEach(c => c.classList.toggle('cur', c.dataset.gm === P.geo.mode)); b.querySelectorAll('[data-arcs]').forEach(c => c.classList.toggle('cur', +c.dataset.arcs === P.geo.arcs)); geoHint(); syncGeoRange(); }
+  function syncGeoPanel(){ const b = $('#fbGeoBody'); if (!b || $('#fbGeoPanel').hidden) return; b.querySelectorAll('[data-gm]').forEach(c => c.classList.toggle('cur', c.dataset.gm === P.geo.mode)); b.querySelectorAll('[data-arcs]').forEach(c => c.classList.toggle('cur', +c.dataset.arcs === P.geo.arcs)); b.querySelectorAll('[data-gt]').forEach(c => c.classList.toggle('cur', c.dataset.gt === GP.arm)); geoHint(); syncGeoRange(); }
   if (GEO){
     $('#fbGeoBody').addEventListener('click', e => {
-      const m = e.target.closest('[data-gm]'); if (m){ P.geo.mode = m.dataset.gm; savePrefs(); if (P.tool !== 'geo') setTool('geo'); geoReset(); syncGeoPanel(); return; }
+      const m = e.target.closest('[data-gm]'); if (m){ P.geo.mode = m.dataset.gm; GP.arm = null; savePrefs(); if (P.tool !== 'geo') setTool('geo'); geoReset(); syncGeoPanel(); return; }
       const a = e.target.closest('[data-arcs]'); if (a){ P.geo.arcs = +a.dataset.arcs; savePrefs(); syncGeoPanel(); return; }
       const t = e.target.closest('[data-gt]'); if (t){ if (P.tool !== 'geo') setTool('geo'); geoTemplate(t.dataset.gt); return; }
       const x = e.target.closest('[data-gx]'); if (!x) return;

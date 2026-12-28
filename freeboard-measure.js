@@ -4,7 +4,9 @@
    - 'ang': two arms from a corner with the arc between them and the size of the angle in degrees.
    An item: { id, t: 'meas', k: 'len' | 'ang', x, y, x2, y2 (len: the two ends; ang: corner, first arm),
               x3, y3 (ang: second arm), c, sw, fs (text size, board units), u (unit), f (scale), rad, out }
-   The board's units are CSS pixels at 100%: 96 to the inch, as on paper when printed at 100%. */
+   ppi: board units to the inch. Free Board: CSS pixels, 96 (as printed at 100%). Annotation: PDF points, 72, so a
+   length on a page is its length on the printed page.
+   Also here, for both: the size of a shape while it is drawn or stretched (a small label by the pen). */
 (function(){
   'use strict';
   const PPU = { mm: 96 / 25.4, cm: 96 / 2.54, m: 9600 / 2.54, in: 96, ft: 1152, px: 1 };
@@ -13,11 +15,15 @@
   const isMeas = st => !!st && st.t === 'meas';
 
   const len = st => Math.hypot(st.x2 - st.x, st.y2 - st.y);
+  const ppuOf = (st, u) => PPU[u || st.u || 'cm'] * (st.ppi || 96) / 96;
+  let UNIT = 'cm'; try { const u = localStorage.getItem('nt-meas-unit'); if (PPU[u]) UNIT = u; } catch (e) {}
+  const unit = () => UNIT;
+  function setUnit(u){ if (!PPU[u]) return; UNIT = u; try { localStorage.setItem('nt-meas-unit', u); } catch (e) {} }
   function fmt(v){
     const a = Math.abs(v), d = a >= 100 ? 0 : a >= 10 ? 1 : 2;
     return (Math.round(v * 10 ** d) / 10 ** d).toFixed(d).replace(/\.?0+$/, '');
   }
-  const lenText = st => fmt(len(st) / PPU[st.u || 'cm'] * (st.f || 1)) + ' ' + (st.u || 'cm');
+  const lenText = st => fmt(len(st) / ppuOf(st) * (st.f || 1)) + ' ' + (st.u || 'cm');
   function angDeg(st){
     const a1 = Math.atan2(st.y2 - st.y, st.x2 - st.x), a2 = Math.atan2(st.y3 - st.y, st.x3 - st.x);
     let d = Math.abs(a2 - a1) * 180 / Math.PI; if (d > 180) d = 360 - d;
@@ -152,8 +158,98 @@
   }
   const ends = st => st.k === 'ang' ? [['p1', st.x, st.y], ['p2', st.x2, st.y2], ['p3', st.x3, st.y3]] : [['p1', st.x, st.y], ['p2', st.x2, st.y2]];
   /* "Real length" typed in: the scale that makes this line that long */
-  function setReal(st, v){ const l = len(st) / PPU[st.u || 'cm']; return l > 0 && v > 0 ? v / l : 1; }
-  const value = st => st.k === 'ang' ? angDeg(st) : len(st) / PPU[st.u || 'cm'] * (st.f || 1);
+  function setReal(st, v){ const l = len(st) / ppuOf(st); return l > 0 && v > 0 ? v / l : 1; }
+  const value = st => st.k === 'ang' ? angDeg(st) : len(st) / ppuOf(st) * (st.f || 1);
+
+  /* ---------- the card under a measure's number: the unit, or how long it really is ---------- */
+  let card = null, C = null;
+  const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function cardHide(){ if (card) card.hidden = true; C = null; }
+  const cardShown = () => !!(card && !card.hidden);
+  /* apply(patch) changes the item where it lives (with undo) and gives back the new item */
+  function cardOpen(st, cx, cy, apply){
+    if (!card){
+      card = document.createElement('div'); card.className = 'fb-mpop'; card.hidden = true; document.body.appendChild(card);
+      card.addEventListener('click', e => { const b = e.target.closest('button'); if (b) cardAct(b); });
+      card.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = card.querySelector('[data-mset]'); if (b) cardAct(b); } if (e.key === 'Escape'){ e.stopPropagation(); cardHide(); } });
+      document.addEventListener('pointerdown', e => { if (cardShown() && !card.contains(e.target)) cardHide(); }, true);
+    }
+    C = { st, apply }; cardRender(); card.hidden = false;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    card.style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px';
+    card.style.top = (cy + 18 + h < innerHeight - 8 ? cy + 18 : Math.max(8, cy - 18 - h)) + 'px';
+  }
+  function cardRender(){
+    const st = C.st;
+    if (st.k === 'ang'){
+      card.innerHTML = '<div class="fb-mt">Angle <b>' + esc(text(st)) + '</b></div><div class="fb-mrow">' +
+        '<button type="button" data-mang="deg" class="' + (st.rad ? '' : 'cur') + '">Degrees</button><button type="button" data-mang="rad" class="' + (st.rad ? 'cur' : '') + '">Radians</button>' +
+        '<button type="button" data-mang="out" class="' + (st.out ? 'cur' : '') + '" title="Measure the other side of the corner (more than 180°)">Outside</button></div>' +
+        '<div class="fb-mnote">Drag the round handles to change the arms. They click into place at 15°, 30°, 45°, 60°, 90° …</div>';
+    } else {
+      const u = st.u || 'cm';
+      card.innerHTML = '<div class="fb-mt">Length <b>' + esc(text(st)) + '</b></div><div class="fb-mrow">' +
+        UNITS.map(k => '<button type="button" data-munit="' + k + '" class="' + (k === u ? 'cur' : '') + '">' + k + '</button>').join('') + '</div>' +
+        '<label for="fbMReal">Real length (' + esc(u) + '), for a drawing to scale</label><div class="fb-mreal"><input id="fbMReal" type="number" inputmode="decimal" min="0" step="any" value="' + esc(+value(st).toPrecision(6)) + '"><button type="button" data-mset="1">Set</button></div>' +
+        (st.f && st.f !== 1 ? '<div class="fb-mrow" style="margin:8px 0 0"><button type="button" data-mreset="1">Back to the true length</button></div>' : '') +
+        '<div class="fb-mnote">' + (st.f && st.f !== 1 ? 'Drawn to scale. Stretch it and the length follows.' : 'Measured as printed at 100%.') + '</div>';
+    }
+  }
+  function cardAct(b){
+    if (!C) return; const st = C.st, patch = {};
+    if (b.dataset.munit){ patch.u = b.dataset.munit; setUnit(patch.u); }
+    else if (b.dataset.mset){ const v = parseFloat(String(card.querySelector('#fbMReal').value).replace(',', '.')); if (!(v > 0)) return; patch.f = setReal(st, v); }
+    else if (b.dataset.mreset) patch.f = 1;
+    else if (b.dataset.mang === 'deg') patch.rad = false;
+    else if (b.dataset.mang === 'rad') patch.rad = true;
+    else if (b.dataset.mang === 'out') patch.out = !st.out;
+    else return;
+    const c = Object.assign({}, st, patch); if (c.rad === false) delete c.rad; if (c.out === false) delete c.out; if (c.f === 1) delete c.f;
+    const got = C.apply(c); if (got){ C.st = got; cardRender(); }
+  }
+
+  /* ---------- the size of a shape while you draw or stretch it ---------- */
+  const CIRCLEISH = { ellipse: 1, sphere: 1 };
+  function sizeText(st, ppi, u){
+    u = u || UNIT; const k = PPU[u] * (ppi || 96) / 96, L = v => fmt(Math.abs(v) / k);
+    if (!st) return '';
+    if (st.t === 'meas') return text(st);
+    if (st.t === 'geo'){ const z = window.FBGeo && FBGeo.sizeOf(st); if (!z) return ''; return z.r !== undefined ? 'r = ' + L(z.r) + (z.h ? '  ·  h = ' + L(z.h) : '') + ' ' + u : L(z.w) + ' × ' + L(z.h) + ' ' + u; }
+    if (st.k === 'img' || st.k === 'sym' || st.k === 'note') return '';
+    if (st.x2 !== undefined && st.x3 === undefined){   // a line or an arrow: its length and its slope
+      const dx = st.x2 - st.x, dy = st.y2 - st.y; let a = Math.round(-Math.atan2(dy, dx) * 180 / Math.PI); if (a < 0) a += 180; if (a === 180) a = 0;
+      return L(Math.hypot(dx, dy)) + ' ' + u + '  ·  ' + a + '°';
+    }
+    if (st.bw === undefined) return '';
+    const w = st.bw, h = st.bh, sq = Math.abs(w - h) < 0.5;
+    if (CIRCLEISH[st.k]) return sq ? 'r = ' + L(w / 2) + ' ' + u : L(w) + ' × ' + L(h) + ' ' + u;
+    if (st.k === 'semi') return 'r = ' + L(w / 2) + ' ' + u;
+    if (st.k === 'cyl' || st.k === 'cone') return 'r = ' + L(w / 2) + '  ·  h = ' + L(h) + ' ' + u;
+    if (st.k === 'cube') return 'a = ' + L(w) + ' ' + u;
+    if (sq && (st.k === 'rect' || st.k === 'rhomb')) return 'a = ' + L(w) + ' ' + u;
+    return L(w) + ' × ' + L(h) + ' ' + u;
+  }
+  let pillEl = null;
+  function pill(t, cx, cy){
+    if (!t){ pillHide(); return; }
+    if (!pillEl){ pillEl = document.createElement('div'); pillEl.className = 'fb-mpill'; document.body.appendChild(pillEl); }
+    pillEl.textContent = t; pillEl.hidden = false;
+    const w = pillEl.offsetWidth, h = pillEl.offsetHeight; let x = cx + 18, y = cy + 20;
+    if (x + w > innerWidth - 6) x = cx - 18 - w; if (y + h > innerHeight - 6) y = cy - 20 - h;
+    pillEl.style.left = Math.max(6, x) + 'px'; pillEl.style.top = Math.max(6, y) + 'px';
+  }
+  function pillHide(){ if (pillEl) pillEl.hidden = true; }
+  // the card and the label look the same in Annotation and in Free Board
+  { const css = document.createElement('style'); css.textContent =
+    '.fb-mpop{position:fixed;z-index:2147483000;background:#fffdfb;color:#252b39;border:1px solid #0000001a;border-radius:16px;box-shadow:0 14px 40px #0002,0 2px 6px #0001;padding:12px;width:248px;font:13px/1.35 "Be Vietnam Pro",system-ui,sans-serif}' +
+    '.fb-mpop[hidden],.fb-mpill[hidden]{display:none}' +
+    '.fb-mpop .fb-mt{font-weight:600;font-size:13.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.fb-mpop .fb-mt b{font-weight:700;font-size:15px}' +
+    '.fb-mpop .fb-mrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}' +
+    '.fb-mpop button{font:inherit;border:1px solid #0000001f;background:#fff;color:inherit;border-radius:10px;padding:6px 11px;min-height:34px;cursor:pointer}.fb-mpop button.cur{background:#252b39;color:#fff;border-color:#252b39}' +
+    '.fb-mpop label{display:block;font-size:12px;color:#6b6259;margin:2px 0 4px}.fb-mpop .fb-mreal{display:flex;gap:6px}' +
+    '.fb-mpop input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid #0000002a;border-radius:10px;padding:6px 9px;background:#fff;color:inherit}.fb-mpop .fb-mnote{font-size:11.5px;color:#7a7067;margin-top:6px}' +
+    '.fb-mpill{position:fixed;z-index:2147483001;pointer-events:none;background:#252b39ee;color:#fff;font:600 12.5px/1 "Be Vietnam Pro",system-ui,sans-serif;padding:7px 10px;border-radius:9px;box-shadow:0 4px 14px #0003;white-space:nowrap;font-variant-numeric:tabular-nums}';
+    document.head.appendChild(css); }
 
   // the shared stroke functions learn the new item (as freeboard-geo.js does); `at` = where the item is among the arguments
   const wrap = (name, fn, at) => { const old = window[name]; if (typeof old !== 'function') return; window[name] = function(){ const st = arguments[at || 0]; return isMeas(st) ? fn.apply(this, arguments) : old.apply(this, arguments); }; };
@@ -167,5 +263,5 @@
     st.fs = r(Math.max(2, (st.fs || 14) * f)); st.sw = Math.max(.1, Math.round((st.sw || 1.6) * f * 100) / 100);
   });
 
-  window.FBMeas = { isMeas, make, draw, box, hit, onLabel, labelBox, dragEnd, ends, text, value, setReal, UNITS, PPU, angDeg };
+  window.FBMeas = { isMeas, make, draw, box, hit, onLabel, labelBox, dragEnd, ends, text, value, setReal, UNITS, PPU, angDeg, unit, setUnit, cardOpen, cardHide, cardShown, sizeText, pill, pillHide };
 })();
