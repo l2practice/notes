@@ -399,6 +399,7 @@
           c.shadowColor = '#0003'; c.shadowBlur = 6; c.shadowOffsetY = 1.5; c.fillStyle = '#f97316'; c.beginPath(); c.arc(h.x, h.y, 9, 0, 7); c.fill();
           c.shadowColor = 'transparent'; c.strokeStyle = '#fff'; c.lineWidth = 2.2; c.stroke(); c.restore(); c.fillStyle = '#fff'; c.strokeStyle = '#364bfe'; c.lineWidth = 2; return;
         }
+        if (h.h[0] === 'v'){ c.save(); c.fillStyle = '#364bfe'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(h.x, h.y, 6, 0, 7); c.fill(); c.stroke(); c.restore(); return; }
         if (h.h !== 'rot' && h.h !== 'mv'){ c.beginPath(); c.arc(h.x, h.y, 6, 0, 7); c.fill(); c.stroke(); return; }
         drawKnob(c, h);
         if (h.h === 'rot' && g && g.kind === 'resize' && g.h === 'rot'){   // the angle while turning
@@ -634,7 +635,7 @@
   /* one shape on its own can be turned (st.rot, degrees) like in Annotation: its frame turns with it */
   function oneTurn(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && canTurn(S.ink[i]) ? S.ink[i] : null; }
   function frame(st){
-    const z = S.V.z, pad = 4 / z, th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, hw = st.bw / 2 + pad, hh = st.bh / 2 + pad;
+    const z = S.V.z, pad = selPadOf(st, z), th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, hw = st.bw / 2 + pad, hh = st.bh / 2 + pad;
     const W = (lx, ly) => toScreen(cx + lx * c - ly * sn, cy + lx * sn + ly * c);
     const o = 26 / z / Math.SQRT2;
     return { nw: W(-hw, -hh), ne: W(hw, -hh), se: W(hw, hh), sw: W(-hw, hh), top: W(0, -hh), rot: W(0, -hh - 40 / z), mv: W(-hw - o, hh + o) };
@@ -649,7 +650,8 @@
     const ms = oneMeas(); if (ms){ const [ax, ay] = toScreen(sb.x, sb.y), by = ay + sb.h * S.V.z; return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }].concat(MEAS.ends(ms).map(([h, x, y]) => { const q = toScreen(x, y); return { h, x: q[0], y: q[1] }; })); }
     const lp = oneLoop(); if (lp){ const [ax, ay] = toScreen(sb.x, sb.y), by = ay + sb.h * S.V.z, m = loopMid(lp), a = toScreen(lp.x, lp.y), b = toScreen(lp.x2, lp.y2), c = toScreen(m[0], m[1]);
       return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'p1', x: a[0], y: a[1] }, { h: 'p2', x: b[0], y: b[1] }, { h: 'bend', x: c[0], y: c[1] }]; }
-    const one = oneTurn(); if (one){ const f = frame(one); return ['rot', 'mv', 'nw', 'ne', 'sw', 'se'].map(h => ({ h, x: f[h][0], y: f[h][1] })); }
+    const one = oneTurn(); if (one){ const f = frame(one), vs = hasVerts(one) ? vertsWorld(one).map((q, i) => { const p = toScreen(q[0], q[1]); return { h: 'v' + i, x: p[0], y: p[1] }; }) : [];
+      return vs.concat(['rot', 'mv', 'nw', 'ne', 'sw', 'se'].map(h => ({ h, x: f[h][0], y: f[h][1] }))); }   // the corners first: drag one to change the angles
     const z = S.V.z, [ax, ay] = toScreen(sb.x, sb.y), bx = ax + sb.w * z, by = ay + sb.h * z;
     return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'nw', x: ax - 4, y: ay - 4 }, { h: 'ne', x: bx + 4, y: ay - 4 }, { h: 'sw', x: ax - 4, y: by + 4 }, { h: 'se', x: bx + 4, y: by + 4 }];
   }
@@ -871,6 +873,7 @@
       if (!g.moved){ g.moved = true; g.items = detachSel(); }
       if (g.items.length === 1 && g.items[0].kind === 'ink' && g.items[0].orig.t === 'meas' && /^p[123]$/.test(g.h)){ const it = g.items[0]; copyInto(it.cur, MEAS.dragEnd(it.orig, g.h, x, y)); forget(it.cur); return; }
       if (g.h === 'bend' || g.h === 'p1' || g.h === 'p2'){ bendLoop(g, x, y); return; }
+      if (g.one && /^v\d+$/.test(g.h) && g.items.length === 1 && hasVerts(g.items[0].orig)){ const it = g.items[0]; copyInto(it.cur, dragVertex(it.orig, +g.h.slice(1), x, y)); forget(it.cur); return; }
       if (g.one){ turnOrStretch(g, x, y); return; }
       const ob = g.ob, ox = (g.h === 'nw' || g.h === 'sw') ? ob.x + ob.w : ob.x, oy = (g.h === 'nw' || g.h === 'ne') ? ob.y + ob.h : ob.y;
       const cx = (g.h === 'nw' || g.h === 'sw') ? ob.x : ob.x + ob.w, cy = (g.h === 'nw' || g.h === 'ne') ? ob.y : ob.y + ob.h;
@@ -976,7 +979,9 @@
   function sizePill(e){
     if (!MEAS) return; const g = G;
     const st = !g ? null : g.kind === 'gtpl' || (g.kind === 'geo' && g.drag && !g.drag.label) ? g.cur : g.kind === 'shape' && g.moved ? g.st : g.kind === 'resize' && g.moved && g.items && g.items.length === 1 && g.items[0].kind === 'ink' ? g.items[0].cur : null;
-    const t = st ? MEAS.sizeText(st, 96) : ''; if (t) MEAS.pill(t, e.clientX, e.clientY); else MEAS.pillHide();
+    let t = st ? MEAS.sizeText(st, 96) : '';
+    if (st && g.kind === 'resize' && /^v\d+$/.test(g.h) && hasVerts(st)){ const v = vertexInfo(st, +g.h.slice(1)); if (v) t = (Math.round(v.deg * 10) / 10) + '°  ·  ' + MEAS.lenStr(v.a, 96) + '  ·  ' + MEAS.lenStr(v.b, 96); }   // a corner: its angle and the two sides at it
+    if (t) MEAS.pill(t, e.clientX, e.clientY); else MEAS.pillHide();
   }
   function abortGesture(){ if (MEAS) MEAS.pillHide(); const g = G; G = null; if (g) clearTimeout(g.timer); redraw(); }
   function finishGesture(g, cancelled, e){

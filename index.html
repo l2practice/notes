@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-sides-v97" />
+    <meta name="app-build" content="2026-12-28-corners-v98" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1257,9 +1257,9 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-sides-v97"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-sides-v97"></script>
-    <script defer src="freeboard.js?v=2026-12-28-sides-v97"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-corners-v98"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-corners-v98"></script>
+    <script defer src="freeboard.js?v=2026-12-28-corners-v98"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -5864,6 +5864,7 @@ const bracketLocal = (w, h) => [[w, 0], [0, 0], [0, h], [w, h]];
 /* returns polylines (arrays of [x,y]) in page units */
 function shapePaths0(st){
   const k = st.k, x = st.x, y = st.y, w = st.bw || 0, h = st.bh || 0;
+  if (st.vx && VERT_KINDS[k]){ const a = st.vx.map(q => [x + q[0] * w, y + q[1] * h]); a.push(a[0]); return [a]; }   // its corners were dragged: st.vx holds them (fractions of the box)
   if (k === 'sym' || k === 'img') return [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x + w / 2, y + h / 2]]];
   if (k === 'line') return lineWithEnds(st);
   if (k === 'loop') return loopPath(st);
@@ -5915,6 +5916,46 @@ function lineWithEnds(st){
 }
 /* a shape can be turned (st.rot, degrees, clockwise) about the middle of its box */
 const rotatable = st => st.t === 'shape' && st.bw !== undefined && st.k !== 'sym' && st.k !== 'img';
+/* ---------- the corners of a polygon can be dragged (Annotation and Free Board) ----------
+   The shape keeps its box (so it still moves, turns, flips and stretches as before); st.vx lists its corners as fractions of that box. */
+const VERT_KINDS = { rect: 1, tri: 1, trap: 1, rtrap: 1, para: 1, rhomb: 1, rtri: 1, pent: 1, hex: 1 };
+const hasVerts = st => !!st && st.t === 'shape' && st.bw !== undefined && !!VERT_KINDS[st.k];
+function vertsLocal(st){   // the corners, before turning and flipping
+  let a = shapePaths0(st)[0] || [];
+  if (a.length > 1 && Math.hypot(a[0][0] - a[a.length - 1][0], a[0][1] - a[a.length - 1][1]) < 0.01) a = a.slice(0, -1);
+  return a.map(q => q.slice());
+}
+function shapeXf(st){   // a point of the box -> the page, and back
+  const th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, fx = st.fx ? -1 : 1, fy = st.fy ? -1 : 1;
+  return {
+    out: q => { const dx = (q[0] - cx) * fx, dy = (q[1] - cy) * fy; return [cx + dx * c - dy * sn, cy + dx * sn + dy * c]; },
+    back: q => { const dx = q[0] - cx, dy = q[1] - cy; return [cx + (dx * c + dy * sn) * fx, cy + (-dx * sn + dy * c) * fy]; },
+    lin: v => { const dx = v[0] * fx, dy = v[1] * fy; return [dx * c - dy * sn, dx * sn + dy * c]; }
+  };
+}
+const vertsWorld = st => { const X = shapeXf(st); return vertsLocal(st).map(X.out); };
+/* corner i dragged to (wx, wy): the other corners stay where they are on the page */
+function dragVertex(st, i, wx, wy){
+  const X = shapeXf(st), V = vertsLocal(st); if (!V[i]) return clone(st);
+  V[i] = X.back([wx, wy]);
+  { const n = V.length, P = V[i], A = V[(i + n - 1) % n], B = V[(i + 1) % n];   // a corner within 2° of square clicks to 90° (onto the circle over its neighbours)
+    const ax = A[0] - P[0], ay = A[1] - P[1], bx = B[0] - P[0], by = B[1] - P[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    if (la > 1 && lb > 1){ const deg = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)))) * 180 / Math.PI;
+      if (Math.abs(deg - 90) < 2){ const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, r = Math.hypot(B[0] - A[0], B[1] - A[1]) / 2, d = Math.hypot(P[0] - mx, P[1] - my) || 1; V[i] = [mx + (P[0] - mx) / d * r, my + (P[1] - my) / d * r]; } } }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; V.forEach(q => { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+  const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+  const C = [st.x + st.bw / 2, st.y + st.bh / 2], Cn = [x0 + w / 2, y0 + h / 2], d = [C[0] - Cn[0], C[1] - Cn[1]], Rd = X.lin(d), t = [d[0] - Rd[0], d[1] - Rd[1]];   // the box's middle moved: shift so nothing else moves on the page
+  const out = clone(st); out.x = r1(x0 + t[0]); out.y = r1(y0 + t[1]); out.bw = r1(w); out.bh = r1(h);
+  out.vx = V.map(q => [Math.round((q[0] - x0) / w * 1e4) / 1e4, Math.round((q[1] - y0) / h * 1e4) / 1e4]);
+  return out;
+}
+/* the angle at corner i, and the two sides that meet there */
+function vertexInfo(st, i){
+  const V = vertsWorld(st), n = V.length, P = V[i], A = V[(i + n - 1) % n], B = V[(i + 1) % n]; if (!P) return null;
+  const ax = A[0] - P[0], ay = A[1] - P[1], bx = B[0] - P[0], by = B[1] - P[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+  return { deg: la && lb ? Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)))) * 180 / Math.PI : 0, a: la, b: lb };
+}
+const selPadOf = (st, sc) => (hasVerts(st) ? 15 : 4) / (sc || 1);   // a polygon's frame sits further out, clear of its corners
 function shapePaths(st){
   const a = shapePaths0(st); if (!(st.rot || st.fx || st.fy) || !rotatable(st)) return a;
   const th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, fx = st.fx ? -1 : 1, fy = st.fy ? -1 : 1;
@@ -6273,13 +6314,14 @@ function drawSel(ctx, p, k){
   const single = arr.length === 1 && isPolyShape(arr[0]), b = groupBox(arr), pad = 4 / (scale || 1);
   const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#0d7a64';
   if (arr.length === 1 && rotatable(arr[0])){
-    const f = frameOf(arr[0], pad);
+    const f = frameOf(arr[0], selPadOf(arr[0], scale));
     ctx.save(); ctx.strokeStyle = acc; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]); ctx.beginPath(); [f.nw, f.ne, f.se, f.sw].forEach((q, i) => i ? ctx.lineTo(q[0] * k, q[1] * k) : ctx.moveTo(q[0] * k, q[1] * k)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(f.top[0] * k, f.top[1] * k); ctx.lineTo(f.rot[0] * k, f.rot[1] * k); ctx.stroke();
     [f.nw, f.ne, f.sw, f.se].forEach(q => { ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 5.5, 0, 7); ctx.fill(); ctx.stroke(); });
     ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(f.rot[0] * k, f.rot[1] * k, 6.5, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(f.rot[0] * k, f.rot[1] * k, 3, -2.6, 1.6); ctx.stroke();   // a little "turn" arc on the handle
+    if (hasVerts(arr[0])){ ctx.fillStyle = acc; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; vertsWorld(arr[0]).forEach(q => { ctx.beginPath(); ctx.arc(q[0] * k, q[1] * k, 5, 0, 7); ctx.fill(); ctx.stroke(); }); }   // drag a corner to change the angles
     ctx.restore();
     if (INK.angles){ drawAngles(ctx, k, arr[0]); drawSides(ctx, k, arr[0]); }
     return;
@@ -6369,7 +6411,7 @@ function compose(p){
     const arr = selList();
     if (arr.length === 1 && isCaret(arr[0])) caretBadge(ci, L, arr[0], true);
     else if (arr.length === 1 && isLine(arr[0])) lineBadge(ci, L, arr[0]);
-    else if (arr.length === 1 && rotatable(arr[0])){ const t = arr[0]; if (G.h !== 'rot') drawSides(ci, L.k, t); sizeBadge(ci, L, groupBox(arr), false, G.h === 'rot' ? 'Rotation ' + Math.round((t.rot || 0) * 10) / 10 + '°' : hasSides(t) ? false : realSize(t)); }
+    else if (arr.length === 1 && rotatable(arr[0])){ const t = arr[0]; if (G.h[0] === 'v'){ drawAngles(ci, L.k, t); drawSides(ci, L.k, t); } else if (G.h !== 'rot') drawSides(ci, L.k, t); if (G.h[0] !== 'v') sizeBadge(ci, L, groupBox(arr), false, G.h === 'rot' ? 'Rotation ' + Math.round((t.rot || 0) * 10) / 10 + '°' : hasSides(t) ? false : realSize(t)); }
     else if (arr.length > 1 && G.pct) sizeBadge(ci, L, groupBox(arr), false, G.pct + '%');
     else if (arr.length) sizeBadge(ci, L, groupBox(arr), false);
   }
@@ -6934,7 +6976,8 @@ function inkStep(e, x, y, cv){
     const arr = selList(); if (!arr.length) return;
     if (!G.moved){ G.moved = true; pushUndo(p); }
     const ob = G.ob;
-    if ((G.h === 'p1' || G.h === 'p2' || G.h === 'p3') && G.origs[0].t === 'meas'){ copyInto(arr[0], FBMeas.dragEnd(G.origs[0], G.h, x, y)); }
+    if (/^v\d+$/.test(G.h) && hasVerts(G.origs[0])){ copyInto(arr[0], dragVertex(G.origs[0], +G.h.slice(1), x, y)); }
+    else if ((G.h === 'p1' || G.h === 'p2' || G.h === 'p3') && G.origs[0].t === 'meas'){ copyInto(arr[0], FBMeas.dragEnd(G.origs[0], G.h, x, y)); }
     else if (G.h === 'p1' || G.h === 'p2' || G.h === 'p3'){
       const base = clone(G.origs[0]);
       if (G.h === 'p1'){ base.x = r1(x); base.y = r1(y); } else if (G.h === 'p3'){ base.x3 = r1(x); base.y3 = r1(y); if (isCaret(base)) caretSnapRight(base); } else { base.x2 = r1(x); base.y2 = r1(y); }
@@ -7116,7 +7159,8 @@ function hitHandle(arr, x, y, tol){
     return null;
   }
   if (arr.length === 1 && rotatable(arr[0])){
-    const f = frameOf(arr[0], 4 / scale);
+    if (hasVerts(arr[0])){ const V = vertsWorld(arr[0]); let best = -1, bd = tol; V.forEach((q, i) => { const d = Math.hypot(x - q[0], y - q[1]); if (d <= bd){ bd = d; best = i; } }); if (best >= 0) return 'v' + best; }
+    const f = frameOf(arr[0], selPadOf(arr[0], scale));
     for (const h of ['rot', 'nw', 'ne', 'sw', 'se']) if (Math.hypot(x - f[h][0], y - f[h][1]) <= tol) return h;
     return null;
   }
@@ -7932,7 +7976,7 @@ if(new URLSearchParams(location.search).get('tab')==='notehouse'){
     const p = INK.sel.p, L = inkLayers(p); if (!L) return null;
     const r = L.ic.getBoundingClientRect(), sz = pageSizes[p - 1]; if (!sz || !r.width) return null;
     const f = r.width / sz.w, arr = selList(); let pts;
-    if (arr.length === 1 && rotatable(arr[0])){ const fr = frameOf(arr[0], 4 / (scale || 1)); pts = [fr.nw, fr.ne, fr.sw, fr.se]; }
+    if (arr.length === 1 && rotatable(arr[0])){ const fr = frameOf(arr[0], selPadOf(arr[0], scale)); pts = [fr.nw, fr.ne, fr.sw, fr.se]; }
     else { const b = groupBox(arr), pad = 6 / (scale || 1); pts = [[b.x - pad, b.y - pad], [b.x + b.w + pad, b.y + b.h + pad]]; }
     const xs = pts.map(q => r.left + q[0] * f), ys = pts.map(q => r.top + q[1] * f);
     return { l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) };
