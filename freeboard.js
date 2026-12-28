@@ -201,7 +201,7 @@
     '</div>' +
     '<div class="fb-list fb-li"><h2>Free Board</h2><p class="fb-sub">Endless boards for sketches, shapes, symbols and text. They sync with your library.</p><div class="fb-grid" id="fbGrid"></div></div>' +
     '<div class="fb-stage fb-ed" id="fbStage" data-cur="pen">' +
-      '<canvas class="fb-c fb-img"></canvas><canvas class="fb-c fb-hl"></canvas><canvas class="fb-c fb-ink"></canvas><div class="fb-world" id="fbWorld"></div><canvas class="fb-c fb-live"></canvas>' +
+      '<canvas class="fb-c fb-img"></canvas><canvas class="fb-c fb-hl"></canvas><canvas class="fb-c fb-ink"></canvas><div class="fb-world" id="fbWorld"></div><canvas class="fb-c fb-live"></canvas><canvas class="fb-c fb-pred"></canvas>' +
       '<div class="fb-empty" id="fbEmpty"><b>An endless board</b>Write, draw shapes, place symbols or type anywhere.<br>Drag with two fingers, the wheel or the hand to move around.</div>' +
       '<canvas class="fb-mini fb-ui" id="fbMini" width="400" height="260" title="Minimap: tap or drag to move the view"></canvas>' +
       '<div class="fb-zoom fb-ui" role="group" aria-label="Zoom">' +
@@ -220,9 +220,10 @@
     '</div>';
   const $ = s => view.querySelector(s);
   const stage = $('#fbStage'), worldEl = $('#fbWorld'), tools = $('#fbTools');
-  const cvImg = stage.querySelector('.fb-img'), cImg = cvImg.getContext('2d'), cvHl = stage.querySelector('.fb-hl'), cvInk = stage.querySelector('.fb-ink'), cvLive = stage.querySelector('.fb-live'), mini = $('#fbMini');
+  const cvImg = stage.querySelector('.fb-img'), cImg = cvImg.getContext('2d'), cvHl = stage.querySelector('.fb-hl'), cvInk = stage.querySelector('.fb-ink'), cvLive = stage.querySelector('.fb-live'), cvPred = stage.querySelector('.fb-pred'), mini = $('#fbMini');
   const cHl = cvHl.getContext('2d'), cInk = cvInk.getContext('2d');
   let cLive = null; try { cLive = cvLive.getContext('2d', { desynchronized: true }); } catch (e) {} if (!cLive) cLive = cvLive.getContext('2d');   // lower latency for the pen where the browser offers it
+  let cPred = null; try { cPred = cvPred.getContext('2d', { desynchronized: true }); } catch (e) {} if (!cPred) cPred = cvPred.getContext('2d');   // the predicted tail only: cleared every frame
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---------- settings (this device) ---------- */
@@ -332,21 +333,38 @@
     $('#fbZL').textContent = Math.round(z * 100) + '%';
     $('#fbEmpty').style.opacity = S.ink.length || S.notes.length ? 0 : 1;
   }
+  /* While the pen writes, only the new piece of the stroke is drawn (as Annotation does): the board under it is not
+     painted again, so a long stroke on a full board costs the same as the first one. */
+  function penSegs(g){
+    const c = cLive, st = g.st, a = st.pts, n = a.length / 3, z = S.V.z; let i = g.drawn || 0;
+    if (i >= n) return;
+    setT(c, z, S.V.x, S.V.y); c.strokeStyle = st.c; c.fillStyle = st.c; c.lineCap = 'round'; c.lineJoin = 'round';
+    const lw = k => Math.max(st.sw * (.45 + 1.1 * a[k * 3 + 2] / 100), 0.8 / z);
+    if (i === 0){ c.beginPath(); c.arc(a[0], a[1], lw(0) / 2, 0, 7); c.fill(); i = 1; }
+    for (; i < n; i++){
+      c.lineWidth = lw(i); c.beginPath(); c.moveTo(a[(i - 1) * 3], a[(i - 1) * 3 + 1]); c.lineTo(a[i * 3], a[i * 3 + 1]); c.stroke();
+      c.beginPath(); c.arc(a[i * 3], a[i * 3 + 1], c.lineWidth / 2, 0, 7); c.fill();   // joins pieces of different widths without a notch
+    }
+    g.drawn = n;
+  }
+  function predTail(g){
+    const c = cPred; clear(c); const st = g.st, a = st.pts, n = a.length / 3;
+    if (!g.pred || !g.pred.length || !n) return;   // where the pencil is about to be: drawn now, replaced by the real points next frame
+    const z = S.V.z; setT(c, z, S.V.x, S.V.y); c.strokeStyle = st.c; c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = .9;
+    c.lineWidth = Math.max(st.sw * (.45 + 1.1 * a[(n - 1) * 3 + 2] / 100), 0.8 / z);
+    c.beginPath(); c.moveTo(a[(n - 1) * 3], a[(n - 1) * 3 + 1]); g.pred.forEach(q => c.lineTo(q[0], q[1])); c.stroke(); c.globalAlpha = 1;
+  }
+  let pq = 0;
+  const penFrame = () => { if (rq || pq) return; pq = requestAnimationFrame(() => { pq = 0; const g = G; if (rq) return; if (g && g.kind === 'draw' && !g.snapped){ if (g.st.t === 'pen'){ penSegs(g); predTail(g); } else paintLive(); } else redraw(); }); };
+  const liveOnly = g => g && g.kind === 'draw' && !g.snapped && (g.st.t === 'hl' || g.drawn);
   /* the stroke being drawn, the predicted tail, the selection frame, the lasso and the eraser ring */
   function paintLive(){
-    const c = cLive, { x, y, z } = S.V; clear(c); setT(c, z, x, y);
+    const c = cLive, { x, y, z } = S.V; clear(c); clear(cPred); setT(c, z, x, y);
     const g = G;
     if (g && g.st){
       const st = g.st;
-      if (st.t === 'pen' && !g.snapped){
-        const a = st.pts, n = a.length / 3; c.strokeStyle = st.c; c.fillStyle = st.c; c.lineCap = 'round'; c.lineJoin = 'round';
-        const lw = i => Math.max(st.sw * (.45 + 1.1 * a[i * 3 + 2] / 100), 0.8 / z);
-        if (n === 1){ c.beginPath(); c.arc(a[0], a[1], lw(0) / 2, 0, 7); c.fill(); }
-        for (let i = 1; i < n; i++){ c.lineWidth = lw(i); c.beginPath(); c.moveTo(a[(i - 1) * 3], a[(i - 1) * 3 + 1]); c.lineTo(a[i * 3], a[i * 3 + 1]); c.stroke(); }
-        if (g.pred && g.pred.length && n){   // where the pencil is about to be: drawn now, replaced by the real points next frame
-          c.lineWidth = lw(n - 1); c.globalAlpha = .9; c.beginPath(); c.moveTo(a[(n - 1) * 3], a[(n - 1) * 3 + 1]); g.pred.forEach(q => c.lineTo(q[0], q[1])); c.stroke(); c.globalAlpha = 1;
-        }
-      } else if (st.t === 'hl' && st.pts){ c.globalAlpha = .5; drawItem(c, Object.assign({}, st), z); c.globalAlpha = 1; }
+      if (st.t === 'pen' && !g.snapped){ g.drawn = 0; penSegs(g); }
+      else if (st.t === 'hl' && st.pts){ c.globalAlpha = .5; drawItem(c, Object.assign({}, st), z); c.globalAlpha = 1; }
       else drawItem(c, st, z);
     }
     geoOverlay(c);
@@ -400,6 +418,7 @@
   }
   function drawMini(){
     if (!S.open || !mini.offsetParent) return;
+    if (G && G.kind === 'draw'){ miniT = setTimeout(() => { miniT = 0; drawMini(); }, 300); return; }   // never while the pen writes
     const cw = mini.clientWidth, ch = mini.clientHeight, k = 2; if (!cw) return;
     if (mini.width !== cw * k){ mini.width = cw * k; mini.height = ch * k; }
     const c = mini.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, cw, ch);
@@ -467,7 +486,7 @@
     const r = stage.getBoundingClientRect(); if (!r.width) return;
     const ow = W, oh = H; W = r.width; H = r.height; R = r; dpr = Math.min(window.devicePixelRatio || 1, 3);
     const px = Math.round(W * dpr), py = Math.round(H * dpr);
-    [cvImg, cvHl, cvInk, cvLive].forEach(c => { if (c.width !== px || c.height !== py){ c.width = px; c.height = py; } });
+    [cvImg, cvHl, cvInk, cvLive, cvPred].forEach(c => { if (c.width !== px || c.height !== py){ c.width = px; c.height = py; } });
     if (ow && oh && (ow !== W || oh !== H)){ S.V.x += (W - ow) / 2; S.V.y += (H - oh) / 2; }   // the centre stays the centre
     layoutBars(); redraw();
   }
@@ -487,7 +506,14 @@
   const redo = () => { finishEdit(); restore(S.redo, S.undo); };
   function syncUndo(){ const u = tools.querySelector('[data-act="undo"]'), r = tools.querySelector('[data-act="redo"]'), t = tools.querySelector('[data-act="clear"]'); if (u) u.disabled = !S.undo.length; if (r) r.disabled = !S.redo.length; if (t) t.disabled = !(S.ink.length || S.notes.length); }
   let saveT = 0;
-  function changed(){ S.ver++; S.dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); redraw(); syncUndo(); $('#fbSaved').textContent = 'Saving…'; }
+  function changed(quiet){ S.ver++; S.dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); if (!quiet) redraw(); syncUndo(); $('#fbSaved').textContent = 'Saving…'; }
+  /* a finished stroke goes straight onto its layer, on top of what is there (it is the last item, so a full repaint
+     would put it in the same place): the next stroke can start at once, also on a board full of writing */
+  function inkOn(st){
+    if (rq || !W) return false;
+    const { x, y, z } = S.V, c = st.t === 'hl' ? cHl : cInk; setT(c, z, x, y); drawItem(c, st, z);
+    clear(cPred); paintLive(); paintMini(); $('#fbEmpty').style.opacity = 0; return true;
+  }
   async function saveNow(){
     clearTimeout(saveT); saveT = 0; const d = S.doc; if (!d || !S.dirty) return; S.dirty = false;
     if (!d.ink) d.ink = {};
@@ -707,7 +733,8 @@
     if (S.sel.length && handleAt(e, selBox()) && selGesture(e, x, y)) return;   // the handles answer whatever the tool
     if (t === 'pen' || t === 'hl'){
       const st = { id: uid(), t, c: P.color[t], sw: rr(P.width[t] / z), pts: [rr(x), rr(y), pressure(e)] };
-      G = { kind: 'draw', st, hx: x, hy: y, timer: 0 }; S.sel = []; armHold();
+      const had = S.sel.length; G = { kind: 'draw', st, hx: x, hy: y, timer: 0 }; S.sel = []; armHold();
+      if (!had && !rq){ paintLive(); return; }
     } else if (t === 'eraser'){ G = { kind: 'erase', changed: false }; eraseAt(x, y); }
     else if (t === 'select' || (t === 'shape' && S.sel.length && overSel(e, x, y))){
       if (!selGesture(e, x, y)){
@@ -755,7 +782,7 @@
     if (G && G.kind === 'draw' && !G.snapped && e.getPredictedEvents){
       try { G.pred = e.getPredictedEvents().filter(ev => Number.isFinite(ev.clientX) && !(ev.clientX === 0 && ev.clientY === 0)).slice(-3).map(ev => toWorld(ev.clientX, ev.clientY)); } catch (er) { G.pred = null; }
     }
-    redraw();
+    if (liveOnly(G)) penFrame(); else redraw();
   }, { passive: false });
 
   function step(e, x, y){
@@ -909,8 +936,8 @@
         // tidy the stroke as Annotation does, in screen sizes so a word written zoomed out is smoothed the same way
         const z = g.z || 1; try { st.pts = st.pts.map((v, i) => i % 3 === 2 ? v : v * z); smoothStroke(st); } catch (er) {} st.pts = st.pts.map((v, i) => i % 3 === 2 ? v : rr(v / z));
       }
-      if (st.pts && st.pts.length < 3) return;
-      pushUndo(); S.ink.push(st); changed(); return;
+      if (st.pts && st.pts.length < 3){ redraw(); return; }
+      pushUndo(); S.ink.push(st); changed(st.pts && inkOn(st)); return;
     }
     if (g.kind === 'shape'){
       let st = g.st; if (cancelled && !g.moved) { redraw(); return; }
@@ -1618,7 +1645,7 @@
     finishEdit(); if (G) finishGesture(G, true); hidePops();
     const nm = ($('#fbName').value || '').trim(); if (nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; }
     await saveNow();
-    S.doc = null; S.open = false; S.ink = []; S.notes = []; renderNotes(); clear(cImg); clear(cHl); clear(cInk); clear(cLive);
+    S.doc = null; S.open = false; S.ink = []; S.notes = []; renderNotes(); clear(cImg); clear(cHl); clear(cInk); clear(cLive); clear(cPred);
     if (typeof queueDriveSync === 'function') queueDriveSync();   // closing the board is the moment to sync, as for a file
   }
   window.fbBoardOpen = () => !!S.open;
