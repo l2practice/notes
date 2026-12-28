@@ -10,13 +10,13 @@
       if (_launch && /[?&]tab=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);   // an app installed from a ?tab= address still starts at the chooser
       if (!_valid) document.documentElement.classList.add('locked'); else if (_launch) document.documentElement.classList.add('locked', 'verifying');
     } catch (e) { document.documentElement.classList.add('locked'); }</script>
-    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="manifest" href="manifest.webmanifest?v=2" />
     <style>html:not(.lk-ready) .lk-dock,html:not(.lk-ready) .lk-explore{opacity:.55;pointer-events:none;cursor:progress}</style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="icon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=2" />
     <meta name="apple-mobile-web-app-title" content="Note Hub" />
     <meta name="application-name" content="Note Hub" />
     <title>Note Hub</title>
@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-todo-v84" />
+    <meta name="app-build" content="2026-12-28-icon-v85" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1227,7 +1227,7 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard.js?v=2026-12-28-todo-v84"></script>
+    <script defer src="freeboard.js?v=2026-12-28-icon-v85"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -1329,7 +1329,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       <div class="lib-frame">
         <aside class="lib-side">
           <div class="lib-brand">
-            <span class="owl"><img class="brand-logo" src="icon.svg" alt="" width="40" height="40"></span>
+            <span class="owl"><img class="brand-logo" src="icon.svg?v=2" alt="" width="40" height="40"></span>
             <span><span class="brand-name">Note Hub</span><br/><span class="brand-sub">Annotation · Notebooks</span></span>
           </div>
           <button class="side-nav-item" id="navHomeBtn">
