@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-nav-v77" />
+    <meta name="app-build" content="2026-12-28-google-v78" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1167,7 +1167,6 @@
             <div class="lk-cell"><small>Sync</small><b>Google Drive</b></div>
             <div class="lk-cell"><small>Current event</small><b id="lkEvent">—</b></div>
           </div>
-          <div class="lk-pass"><input type="text" id="lockInput" name="nt-gate-code" placeholder="Password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other" aria-label="Password" /><button type="button" id="lockEye" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
           <button class="lk-go" type="submit" id="lockGo">Log in<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </form>
         <div class="lk-err" id="lockErr" role="alert"></div>
@@ -1394,7 +1393,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
               </div></div>
               <div class="drive-actions"><button class="btn primary" id="wkSave">Save and check</button><button class="btn" id="wkLink">Link Google Drive</button><button class="btn" id="wkOff">Remove</button></div></div>
             <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">Pen diagnostics</div><div class="drive-sub">If a stroke ever goes missing, open this right after and send me the text — it shows what the pencil reported and why a touch was ignored.</div></div><div class="drive-actions"><button class="btn" id="penLogBtn">Show pen log</button></div></div>
-            <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">App password</div><div class="drive-sub">The app asks for a password each time it is opened in a new tab. Changing it applies to this browser.</div></div><div class="drive-actions"><button class="btn" id="pwChangeBtn">Change password</button><button class="btn" id="pwLockBtn">Lock now</button></div></div>
+            <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">Sign-in</div><div class="drive-sub">The app asks you to sign in with Google each time it is opened in a new window. Only the Google account your library is on can open it.</div></div><div class="drive-actions"><button class="btn hidden" id="pwChangeBtn">Change password</button><button class="btn" id="pwLockBtn">Lock now</button></div></div>
             <div class="drive-card" style="margin-top:16px"><div class="drive-main"><div class="drive-title">Save mobile data <span class="drive-badge" id="saverBadge">Off</span></div>
               <div class="drive-sub">For teaching on 4G or 5G: turns off automatic downloads (a book's page, covers), checks Google Drive for changes every 2 minutes instead of 20 seconds, and asks before downloading a book over 10 MB (30 MB when this is off).</div></div>
               <div class="drive-actions"><button class="btn" id="saverBtn">Turn on</button></div></div>
@@ -1627,7 +1626,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     function whenUnlocked(fn){ if (!document.documentElement.classList.contains('locked')) fn(); else window.__afterUnlock = fn; }
     (function(){
-      const form = document.getElementById('lockForm'), input = document.getElementById('lockInput'), err = document.getElementById('lockErr'), go = document.getElementById('lockGo');
+      const form = document.getElementById('lockForm'), input = document.getElementById('lockInput') || document.createElement('input'), err = document.getElementById('lockErr'), go = document.getElementById('lockGo');
       document.documentElement.classList.add('lk-ready');   // the sign-in buttons work from here on
       let fails = 0, until = 0;
       const focus = () => { try { input.focus(); } catch (e) {} };
@@ -1635,7 +1634,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       const lock = document.getElementById('lockScreen');
       let typed = false; input.addEventListener('input', () => { typed = true; });
       const openPass = () => { lock.classList.add('open'); input.disabled = false; input.value = ''; typed = false; setTimeout(() => { if (!typed) input.value = ''; focus(); }, 30); };   // whatever a browser put there is removed; what you type is kept
-      document.getElementById('lkExplore').addEventListener('click', openPass);
+      document.getElementById('lkExplore').addEventListener('click', () => form.requestSubmit ? form.requestSubmit() : go.click());   // Explore signs in too
       // live info on the sign-in screen: time, place, weather (and your next calendar event once Google is connected)
       const clock = () => { const d = new Date(); document.getElementById('lkDate').textContent = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · '; document.getElementById('lkTime').textContent = d.toLocaleTimeString('en-GB'); };
       clock(); setInterval(clock, 1000);
@@ -1668,7 +1667,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         weather(); setInterval(() => { if (localStorage.getItem('nt-saver') !== '1') weather(); }, 600000);
       })();
       if (document.documentElement.classList.contains('locked')) setTimeout(() => { try { document.getElementById('lkExplore').focus(); } catch (er) {} }, 50);
-      document.getElementById('lockEye').addEventListener('click', () => { input.classList.toggle('show'); focus(); });
+
       const unlock = () => {
         try { sessionStorage.setItem('nt-unlocked', '1'); } catch (er) {}
         try { localStorage.setItem('nt-unlocked-at', String(Date.now())); } catch (er) {}
@@ -1682,30 +1681,14 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       async function googleStep(){
         go.disabled = true; err.textContent = 'Choose your Google account in the window that opens…';
         try {
-          await driveRequestToken(gTries > 0 ? 'select_account' : '');
+          await driveRequestToken('select_account');   // always the account chooser: signing in is choosing your Google account
           if (!(await driveOwnerOk())){ driveForget(); gTries++; err.textContent = 'That Google account is not the one this app is linked to. Choose another account.'; go.disabled = false; return; }
           err.textContent = ''; go.disabled = false; unlock(); return;
-        } catch (er) { gTries++; err.textContent = 'Google sign-in did not finish. Tap Reconnect with Google to try again.'; }
+        } catch (er) { gTries++; err.textContent = er && er.message === 'wrong-account' ? 'That Google account is not the one your library is on. Tap Log in and choose ' + (localStorage.getItem('nt-owner-mail') || 'that account') + '.' : er && er.message === 'no-client-id' ? 'Google sign-in is not set up in this browser.' : 'Google sign-in did not finish. Tap Log in to try again.'; }
         go.disabled = false;
       }
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        if (!lock.classList.contains('open') && !gMode){ openPass(); return; }   // Log in / Explore first reveals the password field
-        if (gMode){ await googleStep(); return; }
-        const wait = Math.ceil((until - Date.now()) / 1000);
-        if (wait > 0){ err.textContent = 'Too many attempts. Try again in ' + wait + ' s.'; return; }
-        go.disabled = true; err.textContent = '';
-        let ok = false; try { ok = await pwCheck(input.value); } catch (er) { err.textContent = 'This browser cannot check passwords here (it needs a secure https page).'; go.disabled = false; return; }
-        go.disabled = false;
-        if (ok){
-          if (needGoogle() && typeof workerCfg === 'function' && workerCfg()){ try { await driveWorkerRenew(); } catch (er) {} }
-          if (needGoogle()){ gMode = true; lock.classList.add('open'); input.disabled = true; go.firstChild.nodeValue = 'Reconnect with Google'; await googleStep(); return; }
-          unlock();
-        } else {
-          fails++; if (fails >= 3) until = Date.now() + Math.min(30, Math.pow(2, fails - 2)) * 1000;
-          err.textContent = 'Wrong password.'; form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); input.select(); focus();
-        }
-      });
+      // Sign-in is Google only: Log in opens Google's account chooser; the account must be the one your library is on
+      form.addEventListener('submit', async e => { e.preventDefault(); if (go.disabled) return; await googleStep(); });
     })();
     </script>
     <script>
