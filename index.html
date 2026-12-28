@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-measure-v93" />
+    <meta name="app-build" content="2026-12-28-book-v94" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -498,6 +498,33 @@
       .pages-col{display:flex;flex-direction:column;align-items:center;gap:22px;min-width:min-content;}
       .page-wrap{position:relative;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 6px 22px rgba(0,0,0,.10);flex:none;}
       .page-wrap canvas{display:block;width:100%;height:100%;}
+      /* two pages side by side, and the book */
+      .pages-col.two{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:2px;row-gap:22px;align-items:start;}
+      .pages-col.two .page-wrap.pl{grid-column:1;justify-self:end;}
+      .pages-col.two .page-wrap.pr{grid-column:2;justify-self:start;}
+      .pages-col.two .page-wrap::after{content:'';position:absolute;top:0;bottom:0;width:6%;max-width:36px;pointer-events:none;z-index:4;}
+      .pages-col.two .page-wrap.pl::after{right:0;background:linear-gradient(to left,rgba(0,0,0,.11),rgba(0,0,0,0));}
+      .pages-col.two .page-wrap.pr::after{left:0;background:linear-gradient(to right,rgba(0,0,0,.09),rgba(0,0,0,0));}
+      .pages-scroll.bookmode{padding-top:12px;padding-bottom:12px;}
+      .pages-col.book{position:relative;min-height:100%;justify-content:center;align-content:center;}
+      .pages-col.book .page-wrap:not(.bv){display:none;}
+      .flip-leaf{position:absolute;z-index:20;transform-style:preserve-3d;pointer-events:none;will-change:transform;}
+      .flip-leaf .ff{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 calc(10px * var(--lift,0)) calc(34px * var(--lift,0)) rgba(0,0,0,calc(.28 * var(--lift,0)));}
+      .flip-leaf .ff.back{transform:rotateY(180deg);}
+      .flip-leaf .ff > canvas,.flip-leaf .ff > div:first-child{display:block;width:100% !important;height:100% !important;}
+      .flip-leaf .fshade{position:absolute;inset:0;opacity:0;pointer-events:none;}
+      .flip-leaf .front .fshade{background:linear-gradient(to right,rgba(0,0,0,.30),rgba(0,0,0,.06) 45%,rgba(255,255,255,.18) 80%,rgba(0,0,0,.10));}
+      .flip-leaf[style*="right center"] .front .fshade{background:linear-gradient(to left,rgba(0,0,0,.30),rgba(0,0,0,.06) 45%,rgba(255,255,255,.18) 80%,rgba(0,0,0,.10));}
+      .flip-leaf .back .fshade{background:linear-gradient(to left,rgba(0,0,0,.32),rgba(0,0,0,0) 55%);}
+      .flip-leaf[style*="right center"] .back .fshade{background:linear-gradient(to right,rgba(0,0,0,.32),rgba(0,0,0,0) 55%);}
+      .flip-under{position:absolute;z-index:19;pointer-events:none;}
+      .book-nav[hidden]{display:none;}
+      .book-nav button{position:absolute;top:50%;z-index:30;transform:translateY(-50%);width:42px;height:68px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--ink);background:var(--mat);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:var(--shadow-lg);opacity:.82;transition:opacity .15s;}
+      .book-nav button:hover{opacity:1;} .book-nav button:disabled{opacity:.25;pointer-events:none;}
+      .book-nav button svg{width:22px;height:22px;}
+      .book-nav .bk-next{right:10px;}
+      #viewPop .view-cover{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);margin-top:4px;padding-top:8px;border-radius:0;font-weight:400;font-size:13px;cursor:pointer;}
+      #viewBtn.active{color:var(--accent,#364bfe);}
       .page-wrap.add-mode{cursor:crosshair;touch-action:none;}
       .page-num{
         position:absolute;right:-4px;bottom:-20px;font-size:11.5px;color:var(--muted);font-weight:600;
@@ -1227,9 +1254,9 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-measure-v93"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-measure-v93"></script>
-    <script defer src="freeboard.js?v=2026-12-28-measure-v93"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-book-v94"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-book-v94"></script>
+    <script defer src="freeboard.js?v=2026-12-28-book-v94"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -1492,6 +1519,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         <div class="spacer" style="flex:1"></div>
         <span class="page-ind" id="pageInd"></span>
         <button class="icon-btn" id="bkSearchBtn" title="Search the whole book (Ctrl/Cmd+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+        <button class="icon-btn" id="viewBtn" title="Page view: one page, two pages side by side, or a book that turns its pages" aria-haspopup="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10.2 5 7.6 4.5 3 4.8v13.4c4.6-.3 7.2.2 9 1.8 1.8-1.6 4.4-2.1 9-1.8V4.8c-4.6-.3-7.2.2-9 1.7Z"/><path d="M12 6.5V20"/></svg></button>
         <div class="zoom-group">
           <button class="icon-btn" id="zoomOut" title="Zoom out">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
@@ -1605,6 +1633,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
           </div>
           <div class="thumb-list" id="thumbList"></div>
         </aside>
+        <div class="book-nav" id="bookNav" hidden><button type="button" class="bk-prev" title="Previous page (←)" aria-label="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="bk-next" title="Next page (→)" aria-label="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div>
         <div class="pages-scroll" id="pagesScroll">
           <div class="reader-loading" id="readerLoading"><div class="spinner"></div><span>Opening document…</span></div>
           <div class="pages-col" id="pagesCol"></div>
@@ -1617,6 +1646,12 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       <input type="text" id="fpSearch" placeholder="Search fonts…" autocomplete="off" />
       <div id="fpList"></div>
       <button class="fp-device" id="deviceFontsBtn" title="Add fonts from this device — scan installed fonts, load a font file, or type a font name"><span>Device Fonts</span></button>
+    </div>
+    <div class="fpop hidden" id="viewPop" role="menu">
+      <button class="fp-row" data-view="one">One page</button>
+      <button class="fp-row" data-view="two">Two pages side by side</button>
+      <button class="fp-row" data-view="book">Book: turn the pages</button>
+      <label class="fp-row view-cover"><input type="checkbox" id="viewCover"> Cover page on its own</label>
     </div>
     <div class="fpop hidden" id="spacePop">
       <button class="fp-row" data-lh="1.0">1.0</button><button class="fp-row" data-lh="1.15">1.15</button><button class="fp-row" data-lh="1.2">1.2</button><button class="fp-row" data-lh="1.25">1.25</button><button class="fp-row" data-lh="1.27">1.27</button><button class="fp-row" data-lh="1.28">1.28</button><button class="fp-row" data-lh="1.3">1.3</button><button class="fp-row" data-lh="1.4">1.4</button><button class="fp-row" data-lh="1.5">1.5</button>
@@ -2766,6 +2801,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         }
         restoringPage = false;
         updatePageInd();
+        if (isBook()) bookShow(currentPage || 1);
       } catch (e) {
         restoringPage = false;
         try { console.error('openReader failed:', e && (e.stack || e.message || e)); } catch (er) {}
@@ -2776,6 +2812,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       }
     }
     function closeReader(fromPop){
+      try { flipAbort(); } catch (e) {}
       try { $('#bkSearch').classList.add('hidden'); $('#bksInput').value = ''; BKS.q = ''; BKS.hits = []; BKS.busy++; $('#bksList').innerHTML = ''; $('#bksCount').textContent = ''; BKS.texts = new WeakMap(); $('#thumbList').innerHTML = ''; } catch (e) {}   // give back the search results, page texts and thumbnails of the closed file
       flushReadLog();
       if (typeof updateBlankThumb === 'function') updateBlankThumb();
@@ -2818,13 +2855,17 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
        Using the widest page shrank every page when a book had one wider page (a cover, a spread), and left margins. */
     function pagesRoomW(){ return $('#pagesScroll').clientWidth; }
     function usualPageW(){ const w = pageSizes.filter(Boolean).map(z => z.w).sort((a, b) => a - b); return w.length ? w[w.length >> 1] : 595; }
-    function fitScaleValue(){ return Math.max(0.2, Math.min(3, pagesRoomW() / usualPageW())); }
+    function fitScaleValue(){
+      let s = pagesRoomW() / (usualPageW() * viewCols());
+      if (VIEW.mode === 'book'){ const sc = $('#pagesScroll'); if (sc) s = Math.min(s, (sc.clientHeight - 24) / usualPageH()); }   // a book shows the whole page
+      return Math.max(0.2, Math.min(3, s));
+    }
     function fitScale(){ scale = fitScaleValue(); }
     /* While every page fits across the screen (fit, or zoomed out further) the pages move only up and down, like turning
        the pages of a book: no sideways scroll, no diagonal drift from a slightly slanted swipe. Zoomed in, panning is free. */
     function updatePanLock(){
       const sc = $('#pagesScroll'); if (!sc) return;
-      const lock = !!currentReader && pageSizes.length > 0 && Math.round(usualPageW() * scale) <= pagesRoomW() + 1;
+      const lock = !!currentReader && pageSizes.length > 0 && Math.round(usualPageW() * scale * viewCols()) <= pagesRoomW() + 1;
       sc.classList.toggle('pan-lock', lock);
       if (lock && sc.scrollLeft) sc.scrollLeft = 0;
     }
@@ -2837,7 +2878,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       return wrap;
     }
     function buildPages(){
-      const col = $('#pagesCol'); col.innerHTML = '';
+      const col = $('#pagesCol'); col.innerHTML = ''; FLIP = null; bookVis = [];
       pageSizes.forEach((sz, i) => {
         const wrap = makePageWrap(i);
         col.appendChild(wrap);
@@ -2866,6 +2907,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         });
       });
       $('#zoomLabel').textContent = Math.round(scale * 100) + '%';
+      applyView();
       updatePanLock();
       requestToolbarPos();
     }
@@ -2993,6 +3035,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       let best = null, bd = Infinity;
       const wraps = document.querySelectorAll('.page-wrap');
       for (let i = 0; i < wraps.length; i++){
+        if (!wraps[i].offsetParent) continue;   // a page a book is not showing
         const r = wraps[i].getBoundingClientRect();
         const d = cy < r.top ? r.top - cy : (cy > r.bottom ? cy - r.bottom : 0);
         if (d < bd){ bd = d; best = { page: +wraps[i].dataset.page, frac: Math.max(0, Math.min(1, (cy - r.top) / Math.max(1, r.height))), xw: (cx - r.left) / Math.max(1, r.width) }; if (d === 0) break; }
@@ -3011,7 +3054,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       else sc.scrollLeft = Math.max(0, a.xfrac * sc.scrollWidth - sx);
     }
     $('#pagesScroll').addEventListener('scroll', () => {
-      if (pageTrackRaf || (!pdfDoc && !isBlank()) || restoringPage) return;
+      if (pageTrackRaf || (!pdfDoc && !isBlank()) || restoringPage || isBook()) return;
       pageTrackRaf = requestAnimationFrame(() => {
         pageTrackRaf = null;
         if (Date.now() < pageTrackLockUntil || zoomTargetScale !== null) return;
@@ -3019,7 +3062,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         if (a && a.page !== currentPage){ currentPage = a.page; updatePageInd(); }
       });
     }, { passive: true });
-    function updatePageInd(){ $('#pageInd').textContent = 'Page ' + currentPage + ' / ' + pageSizes.length; updateThumbActive(); persistLastPage(); }
+    function updatePageInd(){ const sp = (VIEW.mode !== 'one' && currentReader) ? spreadPages(spreadOf(currentPage)) : []; $('#pageInd').textContent = (isBook() && sp.length === 2 ? 'Pages ' + sp[0] + '–' + sp[1] : 'Page ' + currentPage) + ' / ' + pageSizes.length; syncBookNav(); updateThumbActive(); persistLastPage(); }
     /* ----- Nho trang da mo: luu trang cuoi cho tung file, dong bo kem thu vien ----- */
     function persistLastPage(){
       if (!currentReader || restoringPage || (!pdfDoc && !isBlank())) return;
@@ -3148,6 +3191,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       }
     }
     function goToPage(p){
+      if (isBook()){ flipAbort(); bookShow(p); return; }
       const wrap = document.querySelector('.page-wrap[data-page="' + p + '"]');
       const sc = $('#pagesScroll');
       if (!wrap || !sc) return;
@@ -3157,6 +3201,196 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       sc.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       currentPage = p; updatePageInd();
     }
+    /* ----- Page view: one page under the other (scroll), two pages side by side (scroll), or a book: one spread
+       at a time, and the pages turn (drag with a finger, swipe on the trackpad, the arrows, ← →). The pages stay the
+       real pages, so writing, highlighting and notes work in every view. ----- */
+    const VIEW = { mode: 'one', cover: true };
+    try { const v = JSON.parse(localStorage.getItem('nt-view') || 'null'); if (v){ if (['one', 'two', 'book'].includes(v.mode)) VIEW.mode = v.mode; if (typeof v.cover === 'boolean') VIEW.cover = v.cover; } } catch (e) {}
+    const saveView = () => { try { localStorage.setItem('nt-view', JSON.stringify(VIEW)); } catch (e) {} };
+    function usualPageH(){ const h = pageSizes.filter(Boolean).map(z => z.h).sort((a, b) => a - b); return h.length ? h[h.length >> 1] : 842; }
+    const isBook = () => VIEW.mode === 'book' && !!currentReader;
+    /* two pages next to each other only when they fit: a phone, or an upright tablet in book view, shows one */
+    function viewCols(){
+      if (VIEW.mode === 'one') return 1;
+      const sc = $('#pagesScroll'), w = sc ? sc.clientWidth : innerWidth, h = sc ? sc.clientHeight : innerHeight;
+      if (w < 560) return 1;
+      if (VIEW.mode === 'two') return 2;
+      return w / Math.max(1, h - 24) >= 1.2 * usualPageW() / usualPageH() ? 2 : 1;
+    }
+    /* the pages of the spread that page p is on (null where there is none) */
+    function spreadOf(p){
+      const n = pageSizes.length; if (viewCols() === 1) return [p];
+      const leftOdd = !VIEW.cover, L = (p % 2 === 1) === leftOdd ? p : p - 1, R = L + 1;
+      return [L >= 1 && L <= n ? L : null, R >= 1 && R <= n ? R : null];
+    }
+    const spreadPages = s => s.filter(Boolean);
+    const wrapOf = p => document.querySelector('.page-wrap[data-page="' + p + '"]');
+    let bookVis = [];
+    /* classes for the view: which side of the spread a page is on, and in a book which pages show */
+    function applyView(){
+      const col = $('#pagesCol'), sc = $('#pagesScroll'); if (!col || !sc) return;
+      const two = viewCols() === 2, book = isBook();
+      col.classList.toggle('two', two); col.classList.toggle('book', book); sc.classList.toggle('bookmode', book);
+      document.querySelectorAll('.page-wrap').forEach(w => {
+        const p = +w.dataset.page, left = two && ((p % 2 === 1) === !VIEW.cover);
+        w.classList.toggle('pl', two && left); w.classList.toggle('pr', two && !left);
+        w.classList.toggle('bv', book && bookVis.includes(p));
+      });
+      const nav = document.getElementById('bookNav'); if (nav) nav.hidden = !book;
+      syncBookNav();
+    }
+    function syncBookNav(){
+      const nav = document.getElementById('bookNav'); if (!nav || nav.hidden) return;
+      const s = spreadPages(spreadOf(currentPage || 1)), n = pageSizes.length, sc = $('#pagesScroll');
+      nav.querySelector('.bk-prev').style.left = ((sc ? sc.offsetLeft : 0) + 10) + 'px';   // beside the pages, not over the page list
+      nav.querySelector('.bk-prev').disabled = !s.length || Math.min(...s) <= 1;
+      nav.querySelector('.bk-next').disabled = !s.length || Math.max(...s) >= n;
+    }
+    function bookShow(p){
+      p = Math.max(1, Math.min(pageSizes.length || 1, p));
+      bookVis = spreadPages(spreadOf(p)); currentPage = bookVis[0] || p;
+      applyView();
+      const sc = $('#pagesScroll'); sc.scrollTop = 0; sc.scrollLeft = 0;
+      bookVis.forEach(q => renderPage(q)); updatePageInd(); prefetchBook();
+    }
+    /* the next and the previous spread are drawn ahead, so a turning page shows its picture straight away */
+    function prefetchBook(){
+      const s = spreadPages(spreadOf(currentPage)); if (!s.length) return;
+      const n = pageSizes.length, more = [];
+      for (let q = Math.max(...s) + 1; q <= Math.min(n, Math.max(...s) + 2); q++) more.push(q);
+      for (let q = Math.min(...s) - 1; q >= Math.max(1, Math.min(...s) - 2); q--) more.push(q);
+      setTimeout(() => more.forEach(q => renderPage(q)), 120);
+    }
+    function setViewMode(m, cover){
+      const keep = currentPage || 1;
+      if (m) VIEW.mode = m; if (typeof cover === 'boolean') VIEW.cover = cover; saveView();
+      flipAbort();
+      if (VIEW.mode === 'book') bookVis = spreadPages(spreadOf(keep)); else bookVis = [];
+      applyView();
+      if (currentReader){ fitScale(); setScale(scale, true); if (VIEW.mode === 'book') bookShow(keep); else requestAnimationFrame(() => { goToPage(keep); }); }
+      syncViewPop();
+    }
+    function syncViewPop(){
+      document.querySelectorAll('#viewPop [data-view]').forEach(b => b.classList.toggle('cur', b.dataset.view === VIEW.mode));
+      const c = document.getElementById('viewCover'); if (c) c.checked = VIEW.cover;
+      const btn = document.getElementById('viewBtn'); if (btn) btn.classList.toggle('active', VIEW.mode !== 'one');
+    }
+
+    /* ----- turning a page ----- */
+    let FLIP = null;
+    /* a picture of a page as it looks now: the PDF, then the highlighter (blended like a marker), then the ink */
+    function snapPage(p){
+      const sz = pageSizes[p - 1], W = Math.max(1, Math.round(sz.w * scale)), H = Math.max(1, Math.round(sz.h * scale)), k = Math.min(window.devicePixelRatio || 1, 2);
+      const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.style.width = W + 'px'; c.style.height = H + 'px';
+      const x = c.getContext('2d'), w = wrapOf(p);
+      x.fillStyle = (w && getComputedStyle(w).backgroundColor) || '#fff'; x.fillRect(0, 0, c.width, c.height);
+      if (w){
+        const base = w.querySelector('canvas:not(.hl-canvas):not(.ink-canvas)'), hl = w.querySelector('.hl-canvas'), ink = w.querySelector('.ink-canvas');
+        try {
+          if (base && base.width) x.drawImage(base, 0, 0, c.width, c.height);
+          if (hl && hl.width){ x.globalCompositeOperation = w.classList.contains('paper-dark') ? 'screen' : 'multiply'; x.drawImage(hl, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; }
+          if (ink && ink.width) x.drawImage(ink, 0, 0, c.width, c.height);
+        } catch (e) {}
+      }
+      return c;
+    }
+    function blankLeaf(p){ const sz = pageSizes[p - 1], d = document.createElement('div'); d.style.width = Math.round(sz.w * scale) + 'px'; d.style.height = Math.round(sz.h * scale) + 'px'; d.style.background = '#f4f1ec'; return d; }
+    /* dir 1 = forward, -1 = back. Returns false when there is no page that way. */
+    function flipBegin(dir){
+      if (FLIP || !isBook()) return false;
+      const cur = spreadOf(currentPage), two = cur.length === 2, n = pageSizes.length, s = spreadPages(cur);
+      const nextP = dir > 0 ? Math.max(...s) + 1 : Math.min(...s) - 1; if (nextP < 1 || nextP > n) return false;
+      const nxt = spreadOf(nextP), col = $('#pagesCol');
+      let slotP, origin, front, back, from, to, during, end = spreadPages(nxt);
+      if (two){
+        if (dir > 0){ slotP = cur[1] || cur[0]; origin = 'left'; front = slotP; back = nxt[0]; from = 0; to = -180; during = [cur[0], nxt[1]].filter(Boolean); }
+        else { slotP = cur[0] || cur[1]; origin = 'right'; front = slotP; back = nxt[1]; from = 0; to = 180; during = [nxt[0], cur[1]].filter(Boolean); }
+      } else {
+        slotP = cur[0]; origin = 'left';
+        if (dir > 0){ front = cur[0]; back = null; from = 0; to = -180; during = [nxt[0]]; }
+        else { front = nxt[0]; back = null; from = -180; to = 0; during = [cur[0]]; }
+      }
+      const sw = wrapOf(slotP); if (!sw) return false;
+      const box = { l: sw.offsetLeft, t: sw.offsetTop, w: sw.offsetWidth, h: sw.offsetHeight };
+      const leaf = document.createElement('div'); leaf.className = 'flip-leaf';
+      Object.assign(leaf.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px', transformOrigin: origin + ' center' });
+      const face = (p, cls) => { const f = document.createElement('div'); f.className = 'ff ' + cls; f.appendChild(p ? snapPage(p) : blankLeaf(slotP)); const sh = document.createElement('div'); sh.className = 'fshade'; f.appendChild(sh); return f; };
+      leaf.appendChild(face(front, 'front')); leaf.appendChild(face(back, 'back'));
+      const under = document.createElement('div'); under.className = 'flip-under';
+      Object.assign(under.style, { left: box.l + 'px', top: box.t + 'px', width: box.w + 'px', height: box.h + 'px' });
+      bookVis = during; applyView();
+      // the page under the turning one is where the turning one was; the leaf goes on top of it
+      col.appendChild(under); col.appendChild(leaf);
+      during.forEach(q => renderPage(q));
+      FLIP = { dir, leaf, under, from, to, t: 0, origin, end, start: cur, two, slotW: box.w, raf: 0 };
+      flipSet(0); return true;
+    }
+    function flipSet(t){
+      const F = FLIP; if (!F) return; F.t = Math.max(0, Math.min(1, t));
+      const e = F.t, th = F.from + (F.to - F.from) * e, a = Math.abs(th) * Math.PI / 180, lift = Math.sin(a);
+      F.leaf.style.transform = 'perspective(' + Math.round(F.slotW * 5) + 'px) rotateY(' + th.toFixed(2) + 'deg)';
+      F.leaf.style.setProperty('--lift', lift.toFixed(3));
+      const fs = F.leaf.querySelectorAll('.fshade');
+      fs[0].style.opacity = (lift * .55).toFixed(3); fs[1].style.opacity = (lift * .35).toFixed(3);
+      // the shadow the turning page throws on the one under it fades as it opens up
+      const seen = F.from === -180 ? 1 - e : e; F.under.style.opacity = (Math.sin(Math.min(1, seen) * Math.PI) * .9 + (seen < .5 ? (1 - seen * 2) * .25 : 0)).toFixed(3);
+      F.under.style.background = 'linear-gradient(to ' + (F.origin === 'left' ? 'right' : 'left') + ', rgba(0,0,0,.28), rgba(0,0,0,0) ' + Math.round(20 + 60 * (1 - seen)) + '%)';
+    }
+    function flipAnimate(toT, done){
+      const F = FLIP; if (!F) return; cancelAnimationFrame(F.raf);
+      const t0 = F.t, dist = Math.abs(toT - t0), dur = (matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 520) * Math.max(.35, dist), st = performance.now();
+      const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      const tick = now => { const u = Math.min(1, (now - st) / dur); flipSet(t0 + (toT - t0) * ease(u)); if (u < 1) F.raf = requestAnimationFrame(tick); else done(); };
+      F.raf = requestAnimationFrame(tick);
+    }
+    function flipEnd(commit){
+      const F = FLIP; if (!F) return; FLIP = null; cancelAnimationFrame(F.raf);
+      F.leaf.remove(); F.under.remove();
+      bookVis = commit ? F.end : spreadPages(F.start);
+      currentPage = bookVis[0] || currentPage; applyView(); bookVis.forEach(q => renderPage(q)); updatePageInd();
+      if (commit) prefetchBook();
+    }
+    function flipAbort(){ if (FLIP) flipEnd(false); }
+    function turnPage(dir){ if (FLIP){ const F = FLIP; if (F.dir === dir) return; } if (flipBegin(dir)) flipAnimate(1, () => flipEnd(true)); }
+    /* a finger dragged sideways turns the page with it; let go past a third (or with a flick) and it turns over */
+    (function(){
+      const sc = $('#pagesScroll'); let d = null;
+      const fits = () => scale <= fitScaleValue() * 1.02;
+      sc.addEventListener('pointerdown', e => {
+        if (!isBook() || e.pointerType !== 'touch' || FLIP || !fits()) { d = null; return; }
+        if ((INK.finger && INK.tool) || e.target.closest('.note,.fpop,button,input,textarea,[contenteditable="true"]')){ d = null; return; }
+        d = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, hist: [[e.clientX, performance.now()]] };
+      }, true);
+      sc.addEventListener('pointermove', e => {
+        if (!d || e.pointerId !== d.id) return;
+        const dx = e.clientX - d.x, dy = e.clientY - d.y; d.hist.push([e.clientX, performance.now()]); if (d.hist.length > 6) d.hist.shift();
+        if (!d.on){ if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.3){ if (!flipBegin(dx < 0 ? 1 : -1)){ d = null; return; } d.on = true; d.x = e.clientX; } else return; }
+        const F = FLIP; if (!F) return; flipSet(Math.abs(e.clientX - d.x) / (F.slotW * (F.two ? 1.6 : 1.1)) * (Math.sign(e.clientX - d.x) === -F.dir ? 1 : 0));
+      }, true);
+      const up = e => {
+        if (!d || e.pointerId !== d.id) return; const was = d; d = null; if (!was.on || !FLIP) return;
+        const h = was.hist, v = h.length > 1 ? (h[h.length - 1][0] - h[0][0]) / Math.max(1, h[h.length - 1][1] - h[0][1]) : 0, F = FLIP;
+        const go = F.t > .33 || v * -F.dir > .45;
+        flipAnimate(go ? 1 : 0, () => flipEnd(go));
+      };
+      sc.addEventListener('pointerup', up, true); sc.addEventListener('pointercancel', up, true);
+      // two fingers on a trackpad, or the mouse wheel: one turn per swipe
+      let acc = 0, lastW = 0, quietUntil = 0;
+      sc.addEventListener('wheel', e => {
+        if (!isBook() || e.ctrlKey || !fits()) return;
+        e.preventDefault(); const now = performance.now(); if (now - lastW > 220) acc = 0; lastW = now;
+        if (now < quietUntil) return;
+        acc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(acc) > 60){ turnPage(acc > 0 ? 1 : -1); acc = 0; quietUntil = now + 650; }
+      }, { passive: false });
+      document.addEventListener('keydown', e => {
+        if (!isBook() || e.metaKey || e.ctrlKey || e.altKey) return;
+        const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+        const k = e.key, dir = (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowLeft' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
+        if (!dir) return; e.preventDefault(); turnPage(dir);
+      });
+      window.addEventListener('resize', () => { if (!isBook()) return; const keep = currentPage; flipAbort(); bookVis = spreadPages(spreadOf(keep)); applyView(); bookShow(keep); });
+    })();
     /* ----- Search the whole book ----- */
     const BKS = { texts: new WeakMap(), q: '', hits: [], cur: -1, busy: 0 };
     async function bksPageTexts(){
@@ -3353,7 +3587,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       Object.keys(renderStamps).forEach(k => delete renderStamps[k]);
       renderVisiblePages();
     }
-    function isInView(el){ const r = el.getBoundingClientRect(); const sr = $('#pagesScroll').getBoundingClientRect(); return r.bottom > sr.top - 500 && r.top < sr.bottom + 500; }
+    function isInView(el){ if (!el.offsetParent) return false; const r = el.getBoundingClientRect(); const sr = $('#pagesScroll').getBoundingClientRect(); return r.bottom > sr.top - 500 && r.top < sr.bottom + 500; }
     $('#zoomIn').addEventListener('click', () => smoothZoomTo((zoomTargetScale || scale) * 1.3, false));
     $('#zoomOut').addEventListener('click', () => smoothZoomTo((zoomTargetScale || scale) / 1.3, false));
     $('#zoomFit').addEventListener('click', () => { fitScale(); setScale(scale, true); });
@@ -5259,6 +5493,11 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }, true);
     document.querySelectorAll('.fpop').forEach(p => p.addEventListener('pointerdown', e => { if (!e.target.closest('input')) e.preventDefault(); }));
     $('#spaceBtn').addEventListener('click', () => togglePop($('#spacePop'), $('#spaceBtn'), syncFormatBar));
+    $('#viewBtn').addEventListener('click', () => togglePop($('#viewPop'), $('#viewBtn'), syncViewPop));
+    $('#viewPop').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (!b) return; hidePops(); setViewMode(b.dataset.view); });
+    $('#viewCover').addEventListener('change', e => setViewMode(null, e.target.checked));
+    $('#bookNav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) turnPage(b.classList.contains('bk-next') ? 1 : -1); });
+    syncViewPop();
     $('#bulletBtn').addEventListener('click', () => togglePop($('#bulletPop'), $('#bulletBtn'), syncFormatBar));
     $('#spacePop').addEventListener('click', e => { const b = e.target.closest('[data-lh]'); if (!b) return; applyStyle('lh', +b.dataset.lh); hidePops(); });
     $('#bulletPop').addEventListener('click', e => { const b = e.target.closest('[data-bullet]'); if (!b) return; applyStyle('bullet', b.dataset.bullet); hidePops(); });
