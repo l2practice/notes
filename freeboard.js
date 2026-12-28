@@ -108,6 +108,21 @@
 #freeboardView .fb-panel.fb-min .fb-pb,#freeboardView .fb-panel.fb-min .fb-grip{display:none}
 #freeboardView .fb-panel.fb-placed{right:auto;bottom:auto;max-height:none}
 #freeboardView .fb-stage[data-cur="geo"]{cursor:crosshair}
+#freeboardView .fb-msec{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px;padding-top:8px;border-top:1px solid #0000000f}
+#freeboardView .fb-msec .fb-mh{font:600 11px/1 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7b6a5c;margin-right:4px}
+#freeboardView .fb-panel .fb-msec .shape-btn{width:auto;height:38px;border-radius:10px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;font:500 12.5px "Be Vietnam Pro",system-ui,sans-serif;color:inherit}
+#freeboardView .fb-panel .fb-msec .shape-btn svg{width:26px;height:26px;flex:none}
+.fb-mpop{position:fixed;z-index:2147483000;background:#fffdfb;color:#252b39;border:1px solid #0000001a;border-radius:16px;box-shadow:0 14px 40px #0002,0 2px 6px #0001;padding:12px;width:248px;font:13px/1.35 "Be Vietnam Pro",system-ui,sans-serif}
+.fb-mpop[hidden]{display:none}
+.fb-mpop .fb-mt{font-weight:600;font-size:13.5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.fb-mpop .fb-mt b{font-weight:700;font-size:15px}
+.fb-mpop .fb-mrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fb-mpop button{font:inherit;border:1px solid #0000001f;background:#fff;color:inherit;border-radius:10px;padding:6px 11px;min-height:34px;cursor:pointer}
+.fb-mpop button.cur{background:#252b39;color:#fff;border-color:#252b39}
+.fb-mpop label{display:block;font-size:12px;color:#6b6259;margin:2px 0 4px}
+.fb-mpop .fb-mreal{display:flex;gap:6px}
+.fb-mpop input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid #0000002a;border-radius:10px;padding:6px 9px;background:#fff;color:inherit}
+.fb-mpop .fb-mnote{font-size:11.5px;color:#7a7067;margin-top:6px}
 #freeboardView .fb-ghint{position:sticky;top:0;z-index:1;margin:0 -12px 6px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:#5b4a3e;background:#fbf4ee;border-block:1px solid #efe4da}
 #freeboardView .fb-ghint.err{color:#b4261b;background:#fdeceb}
 #freeboardView .fb-gsec{padding:6px 0 8px;border-bottom:1px solid #efe6de}
@@ -225,6 +240,7 @@
   let cLive = null; try { cLive = cvLive.getContext('2d', { desynchronized: true }); } catch (e) {} if (!cLive) cLive = cvLive.getContext('2d');   // lower latency for the pen where the browser offers it
   let cPred = null; try { cPred = cvPred.getContext('2d', { desynchronized: true }); } catch (e) {} if (!cPred) cPred = cvPred.getContext('2d');   // the predicted tail only: cleared every frame
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const MEAS = window.FBMeas || null;
 
   /* ---------- settings (this device) ---------- */
   const INKS = { pen: ['#252b39', '#fe423c', '#364bfe'], hl: ['#FFD43B', '#7ED957', '#FF8FB1'] };
@@ -232,8 +248,8 @@
   const RANGE = { pen: [0.6, 16, 0.2], hl: [6, 48, 1], er: [6, 64, 1] };
   const touchy = (navigator.maxTouchPoints || 0) > 0;
   const phone = Math.min(screen.width || 9999, screen.height || 9999) < 600;
-  const P = { tool: 'pen', color: { pen: INKS.pen[0], hl: INKS.hl[0] }, width: { pen: 2.4, hl: 18, er: 18 }, shape: { k: 'rect', o: 0 }, ls: '', finger: phone, geo: { mode: 'seg', val: false, arcs: 1, tri: {} } };
-  try { const o = JSON.parse(localStorage.getItem('nt-fb-prefs') || 'null'); if (o){ Object.assign(P.color, o.color || {}); Object.assign(P.width, o.width || {}); if (o.shape && o.shape.k) P.shape = o.shape; if (typeof o.ls === 'string') P.ls = o.ls; if (typeof o.finger === 'boolean') P.finger = o.finger; if (o.tool) P.tool = o.tool; if (o.geo) P.geo = Object.assign(P.geo, o.geo, { tri: Object.assign({}, o.geo.tri || {}) }); } } catch (e) {}
+  const P = { tool: 'pen', color: { pen: INKS.pen[0], hl: INKS.hl[0] }, width: { pen: 2.4, hl: 18, er: 18 }, shape: { k: 'rect', o: 0 }, ls: '', finger: phone, geo: { mode: 'seg', val: false, arcs: 1, tri: {} }, meas: { u: 'cm' } };
+  try { const o = JSON.parse(localStorage.getItem('nt-fb-prefs') || 'null'); if (o){ Object.assign(P.color, o.color || {}); Object.assign(P.width, o.width || {}); if (o.shape && o.shape.k) P.shape = o.shape; if (typeof o.ls === 'string') P.ls = o.ls; if (typeof o.finger === 'boolean') P.finger = o.finger; if (o.tool) P.tool = o.tool; if (o.geo) P.geo = Object.assign(P.geo, o.geo, { tri: Object.assign({}, o.geo.tri || {}) }); if (o.meas && o.meas.u) P.meas.u = o.meas.u; } } catch (e) {}
   if (['pen', 'hl', 'eraser', 'select', 'text', 'shape', 'hand', 'geo'].indexOf(P.tool) < 0 || (P.tool === 'geo' && !window.FBGeo)) P.tool = 'pen';
   const savePrefs = () => { try { localStorage.setItem('nt-fb-prefs', JSON.stringify(P)); } catch (e) {} };
 
@@ -630,9 +646,11 @@
   /* the round blue handles: 'rot' turns one shape, 'mv' moves the whole selection (both answer a finger, as in Notebooks) */
   /* the curved arrow (as in Annotation: start x,y -> end x2,y2, bent by the control point x3,y3 of a quadratic curve).
      Its knob sits on the middle of the curve, (start + 2 control + end) / 4, so dragging it pulls the curve to the pen. */
+  function oneMeas(){ if (!MEAS || S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && S.ink[i].t === 'meas' ? S.ink[i] : null; }
   function oneLoop(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && S.ink[i].k === 'loop' && S.ink[i].x3 !== undefined ? S.ink[i] : null; }
   const loopMid = st => [(st.x + 2 * st.x3 + st.x2) / 4, (st.y + 2 * st.y3 + st.y2) / 4];
   function handles(sb){
+    const ms = oneMeas(); if (ms){ const [ax, ay] = toScreen(sb.x, sb.y), by = ay + sb.h * S.V.z; return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }].concat(MEAS.ends(ms).map(([h, x, y]) => { const q = toScreen(x, y); return { h, x: q[0], y: q[1] }; })); }
     const lp = oneLoop(); if (lp){ const [ax, ay] = toScreen(sb.x, sb.y), by = ay + sb.h * S.V.z, m = loopMid(lp), a = toScreen(lp.x, lp.y), b = toScreen(lp.x2, lp.y2), c = toScreen(m[0], m[1]);
       return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'p1', x: a[0], y: a[1] }, { h: 'p2', x: b[0], y: b[1] }, { h: 'bend', x: c[0], y: c[1] }]; }
     const one = oneTurn(); if (one){ const f = frame(one); return ['rot', 'mv', 'nw', 'ne', 'sw', 'se'].map(h => ({ h, x: f[h][0], y: f[h][1] })); }
@@ -710,7 +728,7 @@
       if (palm.has(e.pointerId)) return;
       if (Math.max(e.width || 0, e.height || 0) > 110 || performance.now() - lastPenAt < 500 || (G && !G.touch && G.kind !== 'pan')){ palm.add(e.pointerId); return; }
       TP.set(e.pointerId, { x: e.clientX, y: e.clientY }); capture(e.pointerId); e.preventDefault();
-      if (TP.size >= 2 || ((!P.finger || P.tool === 'hand') && P.tool !== 'geo' && !(TP.size === 1 && handleAt(e, selBox())))){ if (G && G.touch) abortGesture(); navBase(); return; }
+      if (TP.size >= 2 || ((!P.finger || P.tool === 'hand') && P.tool !== 'geo' && !(TP.size === 1 && (handleAt(e, selBox()) || (MEAS && P.tool !== 'pen' && P.tool !== 'hl' && P.tool !== 'eraser' && measLabelAt(...toWorld(e.clientX, e.clientY))))))){ if (G && G.touch) abortGesture(); navBase(); return; }
     }
     if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && (spaceDown || P.tool === 'hand')))){ e.preventDefault(); capture(e.pointerId); G = { kind: 'pan', pid: e.pointerId, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V) }; stage.classList.add('dragging'); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -731,6 +749,7 @@
   function begin(e, x, y){
     const t = P.tool, z = S.V.z;
     if (S.sel.length && handleAt(e, selBox()) && selGesture(e, x, y)) return;   // the handles answer whatever the tool
+    if (MEAS && t !== 'pen' && t !== 'hl' && t !== 'eraser' && t !== 'geo'){ const mid = measLabelAt(x, y); if (mid){ G = { kind: 'mlabel', id: mid, x0: x, y0: y, cx: e.clientX, cy: e.clientY }; return; } }
     if (t === 'pen' || t === 'hl'){
       const st = { id: uid(), t, c: P.color[t], sw: rr(P.width[t] / z), pts: [rr(x), rr(y), pressure(e)] };
       const had = S.sel.length; G = { kind: 'draw', st, hx: x, hy: y, timer: 0 }; S.sel = []; armHold();
@@ -761,6 +780,10 @@
   }
   function shapeAt(x0, y0, x1, y1, apex){
     let s;
+    if (MEAS && (P.shape.k === 'mlen' || P.shape.k === 'mang')){   // a measure: thin line, the text at a size you can read at this zoom
+      const z = S.V.z, k = P.shape.k === 'mlen' ? 'len' : 'ang';
+      return MEAS.make(k, x0, y0, x1, y1, apex || null, { id: uid(), c: P.color.pen, sw: rr(Math.max(.9, Math.min(2.2, P.width.pen * .7)) / z), fs: rr(15 / z), u: P.meas.u, f: 1 });
+    }
     if (P.shape.k === 'caret') s = caretFromDrag(x0, y0, x1, y1, apex || null, !apex);
     else s = makeShape(x0, y0, x1, y1, P.shape);
     s.c = P.color.pen; s.sw = rr(P.width.pen / S.V.z); if (P.ls && s.k !== 'sym') s.ls = P.ls; else delete s.ls;
@@ -807,7 +830,10 @@
       if (Math.hypot(x - g.hx, y - g.hy) * z > 4){ g.hx = x; g.hy = y; armHold(); }
     } else if (g.kind === 'shape'){
       if (Math.hypot(x - g.x0, y - g.y0) * z > 2) g.moved = true;
-      if (P.shape.k === 'caret'){   // up to the apex, pause there (it locks), then down to the right foot
+      if (P.shape.k === 'mang'){   // an angle: the corner is where the pen went down; pause at the end of the first arm, then draw the second
+        g.st = shapeAt(g.x0, g.y0, x, y, g.apex);
+        if (!g.apex){ g.cx = x; g.cy = y; clearTimeout(g.timer); g.timer = setTimeout(() => { if (G === g && !g.apex && Math.hypot(g.cx - g.x0, g.cy - g.y0) * z > 14){ g.apex = [g.st.x2, g.st.y2]; try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } }, 380); }
+      } else if (P.shape.k === 'caret'){   // up to the apex, pause there (it locks), then down to the right foot
         g.st = shapeAt(g.x0, g.y0, x, y, g.apex); if (!g.apex){ g.st.x3 = g.st.x2; g.st.y3 = g.st.y2; g.cx = x; g.cy = y; clearTimeout(g.timer); g.timer = setTimeout(() => { if (G === g && !g.apex && Math.hypot(g.cx - g.x0, g.cy - g.y0) * z > 14){ g.apex = [g.cx, g.cy]; try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } }, 380); }
       } else g.st = shapeAt(g.x0, g.y0, x, y);
     } else if (g.kind === 'geo'){
@@ -815,6 +841,8 @@
       g.moved = true;
       if (g.drag) geoDrag(g, x, y);
       else { S.V.x = g.V.x + e.clientX - g.sx; S.V.y = g.V.y + e.clientY - g.sy; }   // a drag on empty board moves the board
+    } else if (g.kind === 'mlabel'){
+      if (Math.hypot(x - g.x0, y - g.y0) * z > 4){ S.sel = [g.id]; G = { kind: 'move', x0: g.x0, y0: g.y0, items: null, moved: false, pid: g.pid, touch: g.touch, z: g.z }; step(e, x, y); }
     } else if (g.kind === 'erase'){ eraseAt(x, y); }
     else if (g.kind === 'lasso'){ const l = g.pts[g.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) * z > 3) g.pts.push([x, y]); }
     else if (g.kind === 'move'){
@@ -823,6 +851,7 @@
       g.items.forEach(it => { if (it.kind === 'ink'){ const b = clone(it.orig); moveStroke(b, dx, dy); copyInto(it.cur, b); forget(it.cur); } else { it.cur.x = r1(it.orig.x + dx); it.cur.y = r1(it.orig.y + dy); syncNoteEl(it.cur); } });
     } else if (g.kind === 'resize'){
       if (!g.moved){ g.moved = true; g.items = detachSel(); }
+      if (g.items.length === 1 && g.items[0].kind === 'ink' && g.items[0].orig.t === 'meas' && /^p[123]$/.test(g.h)){ const it = g.items[0]; copyInto(it.cur, MEAS.dragEnd(it.orig, g.h, x, y)); forget(it.cur); return; }
       if (g.h === 'bend' || g.h === 'p1' || g.h === 'p2'){ bendLoop(g, x, y); return; }
       if (g.one){ turnOrStretch(g, x, y); return; }
       const ob = g.ob, ox = (g.h === 'nw' || g.h === 'sw') ? ob.x + ob.w : ob.x, oy = (g.h === 'nw' || g.h === 'ne') ? ob.y + ob.h : ob.y;
@@ -899,7 +928,7 @@
     for (const st of S.ink){
       const b = bb(st);
       if (st.k === 'img' || st.t === 'geo' || b.x > bx1 || b.y > by1 || b.x + b.w < bx0 || b.y + b.h < by0 || !cs.some(c => strokeHit(st, c[0], c[1], r))){ out.push(st); continue; }
-      hit = true; if (st.k !== 'sym' && st.k !== 'img') erasePieces(st, cs, r).forEach(pc => out.push(pc));   // a symbol goes whole
+      hit = true; if (st.k !== 'sym' && st.k !== 'img' && st.t !== 'meas') erasePieces(st, cs, r).forEach(pc => out.push(pc));   // a symbol goes whole
     }
     if (!hit) return;
     if (!g.changed){ g.changed = true; pushUndo(); }
@@ -957,6 +986,7 @@
       pushUndo(); S.ink.push(st); S.sel = [st.id]; changed(); return;   // it stays selected: drag it, or a corner to size it
     }
     if (g.kind === 'erase'){ if (g.changed) changed(); else redraw(); return; }
+    if (g.kind === 'mlabel'){ S.sel = [g.id]; redraw(); if (!cancelled) measPop(g.id, g.cx, g.cy); return; }
     if (g.kind === 'geo'){ if (g.moved){ if (g.cur) changed(); else { saveViewSoon(); redraw(); } return; } if (!cancelled) geoTap(g.x0, g.y0, g.touch); return; }
     if (g.kind === 'lasso'){
       const poly = g.pts; if (poly.length < 3){ S.sel = []; redraw(); return; }
@@ -1016,7 +1046,7 @@
     if (mod && k === 'd'){ e.preventDefault(); duplicateSel(); return; }
     if (mod && k === 'a'){ e.preventDefault(); setTool('select'); S.sel = S.ink.map(s => s.id).concat(S.notes.map(n => n.id)); redraw(); return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel.length){ e.preventDefault(); deleteSel(); return; }
-    if (e.key === 'Escape'){ if (P.tool === 'geo' && GP.ids.length){ geoReset(); return; } if (S.sel.length){ S.sel = []; redraw(); } hidePops(); return; }
+    if (e.key === 'Escape'){ if (mpop && !mpop.hidden){ measHide(); return; } if (P.tool === 'geo' && GP.ids.length){ geoReset(); return; } if (S.sel.length){ S.sel = []; redraw(); } hidePops(); return; }
     if (e.key === ' ' && !e.repeat){ spaceDown = true; stage.classList.add('panning'); e.preventDefault(); return; }
     if (mod || e.altKey) return;
     const T = { p: 'pen', h: 'hl', e: 'eraser', v: 'select', s: 'select', t: 'text', g: window.FBGeo ? 'geo' : null }[k];
@@ -1125,8 +1155,60 @@
     const p = which === 'sym' ? $('#fbSymPanel') : which === 'geo' ? $('#fbGeoPanel') : $('#fbShapePanel');
     if (which === 'geo'){ const was = p.hidden; $('#fbGeoBody').innerHTML = geoPanelHTML(); p.hidden = false; if (was) placePanel(p); geoHint(); syncGeoRange(); return; }
     if (which === 'sym') $('#fbSpBody').innerHTML = symPanelHTML('fbSym');
-    else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
+    else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + measRow() + '<div class="shape-tip">Drag on the board to draw it. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
     const was = p.hidden; p.hidden = false; if (was) placePanel(p); markPanels();
+  }
+  /* measuring: a length with both arrow heads, an angle with its size */
+  function measRow(){
+    if (!MEAS) return '';
+    const cur = k => P.tool === 'shape' && P.shape.k === k ? ' cur' : '';
+    return '<div class="fb-msec"><span class="fb-mh">Measure</span><span style="flex-basis:100%;height:0"></span>' +
+      '<button type="button" class="shape-btn' + cur('mlen') + '" data-k="mlen" data-o="0" title="Length: drag from one end to the other. The length shows in the middle; tap it to change the unit."><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v10M24 9v10M4.6 14h18.8"/><path d="m8.5 11.5-3.9 2.5 3.9 2.5M19.5 11.5l3.9 2.5-3.9 2.5" fill="currentColor"/></svg>Length</button>' +
+      '<button type="button" class="shape-btn' + cur('mang') + '" data-k="mang" data-o="0" title="Angle: put the pen on the corner, draw the first arm, pause, then draw the second. The size shows by the arc."><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 23H5L19 6"/><path d="M12.5 23a7.5 7.5 0 0 0-2.3-6.2"/></svg>Angle</button></div>';
+  }
+  function measLabelAt(x, y){ const tol = 5 / S.V.z; for (let i = S.ink.length - 1; i >= 0; i--){ const st = S.ink[i]; if (st.t === 'meas' && MEAS.onLabel(st, x, y, tol)) return st.id; } return null; }
+  let mpop = null;
+  function measHide(){ if (mpop) mpop.hidden = true; }
+  /* the card under a measure's number: the unit, or how long the line really is (it then keeps that scale when you stretch it) */
+  function measPop(id, cx, cy){
+    const i = findIdx(S.ink, id); if (i < 0) return; const st = S.ink[i];
+    if (!mpop){ mpop = document.createElement('div'); mpop.className = 'fb-mpop'; mpop.hidden = true; document.body.appendChild(mpop);
+      mpop.addEventListener('click', e => { const b = e.target.closest('button'); if (b) measAct(b); });
+      mpop.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); const b = mpop.querySelector('[data-mset]'); if (b) measAct(b); } if (e.key === 'Escape') measHide(); });
+      document.addEventListener('pointerdown', e => { if (mpop && !mpop.hidden && !mpop.contains(e.target)) measHide(); }, true);
+    }
+    mpop.dataset.id = id;
+    const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    if (st.k === 'ang'){
+      mpop.innerHTML = '<div class="fb-mt">Angle <b>' + esc(MEAS.text(st)) + '</b></div><div class="fb-mrow">' +
+        '<button type="button" data-mang="deg" class="' + (st.rad ? '' : 'cur') + '">Degrees</button><button type="button" data-mang="rad" class="' + (st.rad ? 'cur' : '') + '">Radians</button>' +
+        '<button type="button" data-mang="out" class="' + (st.out ? 'cur' : '') + '" title="Measure the other side of the corner (more than 180°)">Outside</button></div>' +
+        '<div class="fb-mnote">Drag the round handles to change the arms. They click into place at 15°, 30°, 45°, 60°, 90° …</div>';
+    } else {
+      const u = st.u || 'cm', real = MEAS.value(st);
+      mpop.innerHTML = '<div class="fb-mt">Length <b>' + esc(MEAS.text(st)) + '</b></div><div class="fb-mrow">' +
+        MEAS.UNITS.map(k => '<button type="button" data-munit="' + k + '" class="' + (k === u ? 'cur' : '') + '">' + k + '</button>').join('') + '</div>' +
+        '<label for="fbMReal">Real length (' + esc(u) + '), for a drawing to scale</label><div class="fb-mreal"><input id="fbMReal" type="number" inputmode="decimal" min="0" step="any" value="' + esc(+real.toPrecision(6)) + '"><button type="button" data-mset="1">Set</button></div>' +
+        (st.f && st.f !== 1 ? '<div class="fb-mrow" style="margin:8px 0 0"><button type="button" data-mreset="1">Back to the true length</button></div>' : '') +
+        '<div class="fb-mnote">' + (st.f && st.f !== 1 ? 'Drawn to scale. Stretch it and the length follows.' : 'Measured as printed at 100% (96 px to the inch).') + '</div>';
+    }
+    mpop.hidden = false;
+    const w = mpop.offsetWidth, h = mpop.offsetHeight;
+    mpop.style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px';
+    mpop.style.top = (cy + 18 + h < innerHeight - 8 ? cy + 18 : Math.max(8, cy - 18 - h)) + 'px';
+  }
+  function measAct(b){
+    const id = mpop.dataset.id, i = findIdx(S.ink, id); if (i < 0){ measHide(); return; }
+    const st = S.ink[i], patch = {};
+    if (b.dataset.munit){ patch.u = b.dataset.munit; P.meas.u = patch.u; savePrefs(); }
+    else if (b.dataset.mset){ const v = parseFloat(String(mpop.querySelector('#fbMReal').value).replace(',', '.')); if (!(v > 0)){ toast('Type a length bigger than 0.'); return; } patch.f = MEAS.setReal(st, v); }
+    else if (b.dataset.mreset) patch.f = 1;
+    else if (b.dataset.mang === 'deg') patch.rad = false;
+    else if (b.dataset.mang === 'rad') patch.rad = true;
+    else if (b.dataset.mang === 'out') patch.out = !st.out;
+    else return;
+    pushUndo(); S.ink = S.ink.slice(); const c = Object.assign({}, st, patch); if (c.rad === false) delete c.rad; if (c.out === false) delete c.out; if (c.f === 1) delete c.f; S.ink[i] = c; changed();
+    const r = mpop.getBoundingClientRect(); measPop(id, r.left + r.width / 2, r.top - 18);   // stays open where it is, with the new value
   }
   function lineRow(){ return '<div class="ls-row">' + LINE_STYLES.map(([id, label, da]) => '<button type="button" class="ls-btn' + ((P.ls || 'solid') === id ? ' cur' : '') + '" data-ls="' + id + '" title="' + label + '"><svg viewBox="0 0 40 12"><path d="M3 6H37" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/></svg></button>').join('') + '</div>'; }
   function markPanels(){
@@ -1641,6 +1723,7 @@
     renderNotes(); syncUndo(); redraw();
   }
   async function leaveBoard(){
+    measHide();
     if (!S.doc) return;
     finishEdit(); if (G) finishGesture(G, true); hidePops();
     const nm = ($('#fbName').value || '').trim(); if (nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; }
