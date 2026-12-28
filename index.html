@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-geosel-v96" />
+    <meta name="app-build" content="2026-12-28-sides-v97" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1257,9 +1257,9 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-geosel-v96"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-geosel-v96"></script>
-    <script defer src="freeboard.js?v=2026-12-28-geosel-v96"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-sides-v97"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-sides-v97"></script>
+    <script defer src="freeboard.js?v=2026-12-28-sides-v97"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -6281,7 +6281,7 @@ function drawSel(ctx, p, k){
     ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(f.rot[0] * k, f.rot[1] * k, 6.5, 0, 7); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(f.rot[0] * k, f.rot[1] * k, 3, -2.6, 1.6); ctx.stroke();   // a little "turn" arc on the handle
     ctx.restore();
-    if (INK.angles) drawAngles(ctx, k, arr[0]);
+    if (INK.angles){ drawAngles(ctx, k, arr[0]); drawSides(ctx, k, arr[0]); }
     return;
   }
   ctx.save(); ctx.strokeStyle = acc; ctx.fillStyle = '#fff'; ctx.lineWidth = 1.5;
@@ -6362,18 +6362,37 @@ function compose(p){
   }
   const ls = INK.live && INK.live.p === p ? INK.live.st : null;
   if (ls && ls.t === 'shape' && G && (G.kind === 'shape' || G.kind === 'draw')){
-    if (ls.bw !== undefined){ sizeBadge(ci, L, { x: ls.x, y: ls.y, w: ls.bw, h: ls.bh }, true, realSize(ls)); if (INK.angles) drawAngles(ci, L.k, ls); }
+    if (ls.bw !== undefined){ sizeBadge(ci, L, { x: ls.x, y: ls.y, w: ls.bw, h: ls.bh }, true, hasSides(ls) ? false : realSize(ls)); if (INK.angles) drawAngles(ci, L.k, ls); drawSides(ci, L.k, ls); }
     else if (ls.k === 'caret') caretBadge(ci, L, ls, !!(G && G.apex));
     else if (ls.x2 !== undefined) lineBadge(ci, L, ls);
   } else if (G && G.kind === 'resize' && G.moved){
     const arr = selList();
     if (arr.length === 1 && isCaret(arr[0])) caretBadge(ci, L, arr[0], true);
     else if (arr.length === 1 && isLine(arr[0])) lineBadge(ci, L, arr[0]);
-    else if (arr.length === 1 && rotatable(arr[0])){ const t = arr[0]; sizeBadge(ci, L, groupBox(arr), false, G.h === 'rot' ? 'Rotation ' + Math.round((t.rot || 0) * 10) / 10 + '°' : realSize(t)); }
+    else if (arr.length === 1 && rotatable(arr[0])){ const t = arr[0]; if (G.h !== 'rot') drawSides(ci, L.k, t); sizeBadge(ci, L, groupBox(arr), false, G.h === 'rot' ? 'Rotation ' + Math.round((t.rot || 0) * 10) / 10 + '°' : hasSides(t) ? false : realSize(t)); }
     else if (arr.length > 1 && G.pct) sizeBadge(ci, L, groupBox(arr), false, G.pct + '%');
     else if (arr.length) sizeBadge(ci, L, groupBox(arr), false);
   }
   drawSel(ci, p, L.k);
+}
+/* the length of every side of a polygon (as printed), written outside the side's middle: while it is drawn or stretched */
+const hasSides = st => !!window.FBMeas && ANGLE_KINDS[st.k] === 1;
+function drawSides(ctx, k, st){
+  if (!hasSides(st)) return;
+  let v = shapePaths(st)[0]; if (!v || v.length < 3) return;
+  if (v.length > 3 && Math.hypot(v[0][0] - v[v.length - 1][0], v[0][1] - v[v.length - 1][1]) < 0.01) v = v.slice(0, -1);
+  const n = v.length, cx = v.reduce((a, q) => a + q[0], 0) / n, cy = v.reduce((a, q) => a + q[1], 0) / n, r = k / (scale || 1);
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#252b39';
+  ctx.save(); ctx.font = '600 ' + 11 * r + 'px "Be Vietnam Pro", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (let i = 0; i < n; i++){
+    const A = v[i], B = v[(i + 1) % n], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l * (scale || 1) < 18) continue;
+    const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; let nx = -(B[1] - A[1]) / l, ny = (B[0] - A[0]) / l;
+    if (nx * (mx - cx) + ny * (my - cy) < 0){ nx = -nx; ny = -ny; }   // outside the shape
+    const t = FBMeas.lenStr(l, 72), tw = ctx.measureText(t).width / k, th = 11 / (scale || 1);
+    const off = (6 + 1.5) / (scale || 1) + Math.abs(nx) * tw / 2 + Math.abs(ny) * th / 2, X = (mx + nx * off) * k, Y = (my + ny * off) * k;   // clear of the side, however it slants
+    ctx.lineWidth = 3.4 * r; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(t, X, Y); ctx.fillStyle = ink; ctx.fillText(t, X, Y);
+  }
+  ctx.restore();
 }
 /* interior angles of a polygon, written next to each corner while drawing and while the shape is selected (not saved into the page) */
 const ANGLE_KINDS = { rect: 1, tri: 1, trap: 1, rtrap: 1, para: 1, rhomb: 1, rtri: 1, pent: 1, hex: 1, angle: 2 };
@@ -6408,6 +6427,7 @@ function sizeBadge(ctx, L, b, frame, label){
   const k = L.k, r = k / (scale || 1), acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#d4664f';
   ctx.save();
   if (frame){ ctx.strokeStyle = acc; ctx.lineWidth = 1.3 * r; ctx.setLineDash([5 * r, 4 * r]); ctx.strokeRect(b.x * k, b.y * k, b.w * k, b.h * k); ctx.setLineDash([]); }
+  if (label === false){ ctx.restore(); return; }   // the sides carry their own lengths
   const txt = label || (window.FBMeas ? FBMeas.sizeText({ bw: b.w, bh: b.h }, 72) : Math.round(b.w) + ' × ' + Math.round(b.h) + ' pt');
   ctx.font = '600 ' + 12 * r + 'px "Be Vietnam Pro", system-ui, sans-serif';
   const tw = ctx.measureText(txt).width, pw = tw + 16 * r, ph = 22 * r;
@@ -6701,6 +6721,13 @@ function alignBaseline(){
   if (!INK.sel) return;
   const p = INK.sel.p, pen = selList().filter(s => s.t === 'pen' && s.pts && s.pts.length >= 6);
   if (pen.length < 2){ toast('Select some handwriting first (use the select tool and draw a loop around a line).'); return; }
+  pushUndo(p);
+  const [words, moved] = levelStrokes(pen);
+  redrawInk(p); scheduleSave(); syncInkBar();
+  toast(moved ? 'Leveled ' + moved + ' of ' + words + ' word' + (words > 1 ? 's' : '') + ' onto one baseline.' : 'Already level.');
+}
+/* moves the words of these pen strokes onto one baseline per line (the strokes are changed in place); gives [words, moved]. Free Board uses it too. */
+function levelStrokes(pen){
   const info = pen.map(st => { const b = bboxOf(st); return { st, b, cy: b.y + b.h / 2 }; });
   const hs = info.map(i => i.b.h).filter(h => h > 2).sort((a, b) => a - b), H = hs.length ? hs[Math.floor(hs.length / 2)] : 10;
   info.sort((a, b) => a.cy - b.cy);
@@ -6717,7 +6744,7 @@ function alignBaseline(){
     if (!out.length) out.push(bot);
     return out;
   };
-  let words = 0, moved = 0; pushUndo(p);
+  let words = 0, moved = 0;
   lines.forEach(line => {
     line.sort((a, b) => a.b.x - b.b.x);
     const groups = []; let g = [line[0]], gx1 = line[0].b.x + line[0].b.w;
@@ -6735,8 +6762,7 @@ function alignBaseline(){
       g.forEach(i => moveStroke(i.st, 0, dy)); moved++;
     });
   });
-  redrawInk(p); scheduleSave(); syncInkBar();
-  toast(moved ? 'Leveled ' + moved + ' of ' + words + ' word' + (words > 1 ? 's' : '') + ' onto one baseline.' : 'Already level.');
+  return [words, moved];
 }
 /* repaint just the part of the page a stroke touches (cheap) */
 function repaintRegion(p, st){
@@ -6944,6 +6970,14 @@ function inkStep(e, x, y, cv){
     syncNotes(arr); compose(p);
   }
 }
+/* what a tap at (x, y) lands on: the top drawing, shape, symbol or picture (inside a closed shape counts) */
+function tapHit(p, x, y){
+  const L = inkList(p), tol = 10 / scale;
+  for (let i = L.length - 1; i >= 0; i--) if (strokeHit(L[i], x, y, tol)) return L[i].id;
+  for (let i = L.length - 1; i >= 0; i--){ const s = L[i]; if (s.t === 'shape' && s.bw !== undefined && !OPEN_KINDS.has(s.k)){ const b = bboxOf(s); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return s.id; } }
+  return null;
+}
+const OPEN_KINDS = new Set(['line', 'arrow', 'lnx', 'loop', 'caret', 'axes', 'parab', 'cubic', 'sine', 'hyp', 'expo', 'angle', 'brkt', 'brace']);
 const TAP_SHAPES = new Set(['sym', 'caret', 'loop', 'brkt', 'brace']);
 function inkUp(e, cv, cancelled){
   inkLog(cancelled ? 'cancel' : 'up', e);
@@ -6980,7 +7014,9 @@ function inkUp(e, cv, cancelled){
     if (st && (!cancelled || g.moved)){
       if (st && st.k === 'caret' && g.moved && !g.apex && Math.hypot(st.x2 - st.x, st.y2 - st.y) * scale > 14) st = caretFromDrag(st.x, st.y, st.x2, st.y2, null, true);   // no pause: a symmetric inverted V
       const tiny = !g.moved || Math.hypot(st.bw || Math.abs(st.x2 - st.x), st.bh || Math.abs(st.y2 - st.y)) < 6;
-      if (tiny && !TAP_SHAPES.has(st.k)){   // shapes are drawn by dragging them out, with their size shown by the pen; a tap only puts the selection down
+      const hitId = tiny ? tapHit(p, g.x0, g.y0) : null;
+      if (hitId){ INK.sel = { p, ids: [hitId] }; INK.lastPlacedId = null; INK.lastTap = null; redrawInk(p); setTimeout(syncInkBar, 0); return; }   // a tap on a shape (or anything) picks it: move, size, duplicate, delete
+      if (tiny && !TAP_SHAPES.has(st.k)){   // shapes are drawn by dragging them out, with their size shown by the pen; a tap on empty page only puts the selection down
         INK.sel = null; redrawInk(p); setTimeout(syncInkBar, 0);
         if (!INK.dragHintAt || Date.now() - INK.dragHintAt > 20000){ INK.dragHintAt = Date.now(); toast('Drag on the page to draw it: its size shows as you go.'); }
         return;

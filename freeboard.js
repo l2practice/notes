@@ -92,7 +92,13 @@
 /* pop-ups above the toolbar: thickness, shapes, symbols */
 #freeboardView .fb-pop{position:absolute;z-index:5;background:#fffffff2;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid #eadfd6;border-radius:20px;box-shadow:0 18px 44px -12px #2a1e1440;color:#252b39}
 #freeboardView .fb-pop[hidden]{display:none}
-#freeboardView .fb-wpop{left:50%;translate:-50% 0;bottom:calc(var(--tbh,56px) + 22px);padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600}
+#freeboardView .fb-wpop{left:50%;translate:-50% 0;bottom:calc(var(--tbh,56px) + 22px);padding:12px 16px;display:flex;flex-direction:column;align-items:stretch;gap:10px;font-size:13px;font-weight:600}
+#freeboardView .fb-wpop .fb-wrow{display:flex;align-items:center;gap:12px}
+#freeboardView .fb-wpop .fb-smooth{justify-content:space-between;border-top:1px solid #252b3914;padding-top:10px}
+#freeboardView .fb-wpop .fb-smooth[hidden]{display:none}
+#freeboardView .fb-segs{display:inline-flex;background:#252b390d;border-radius:11px;padding:3px;gap:2px}
+#freeboardView .fb-segs button{font:inherit;font-size:12.5px;font-weight:600;border:0;background:none;color:inherit;border-radius:8px;padding:6px 11px;min-height:32px;cursor:pointer}
+#freeboardView .fb-segs button.cur{background:#fff;box-shadow:0 1px 3px #0002}
 #freeboardView .fb-wpop input{width:min(240px,52vw);height:32px;margin:0;accent-color:#252b39;touch-action:none;cursor:pointer}
 #freeboardView .fb-panel{right:14px;top:14px;width:min(320px,calc(100% - 28px));max-height:calc(100% - var(--tbh,56px) - 48px);display:flex;flex-direction:column;overflow:hidden}
 #freeboardView .fb-panel .fb-ph{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 6px 16px;font-weight:700;font-size:14px}
@@ -181,6 +187,7 @@
     trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     dup: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
+    level: '<path d="M3 19h18"/><path d="M6 15V9M6 9l-2 2M6 9l2 2"/><path d="M12 15V5M12 5l-2 2M12 5l2 2"/><path d="M18 11v4M18 15l-2-2M18 15l2-2"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>', plusbox: '<rect x="5" y="5" width="14" height="14" rx="3"/>',
     pic: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
     pdf: '<path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
@@ -214,9 +221,9 @@
         '<button type="button" id="fbZIn" title="Zoom in (Ctrl + +)">' + ic('plus') + '</button>' +
         '<button type="button" class="fb-fit" id="fbZFit" title="Show everything (Ctrl + 0)">' + ic('fit') + '</button>' +
       '</div>' +
-      '<div class="fb-selbar fb-ui" id="fbSelbar" hidden><button type="button" data-sa="turn" class="fb-sa-t" title="Turn 90°">' + ic('turn') + '</button><button type="button" data-sa="flip" class="fb-sa-t" title="Flip left-right">' + ic('flip') + '</button><button type="button" data-sa="dup" title="Duplicate (Ctrl + D)">' + ic('dup') + 'Duplicate</button><button type="button" data-sa="del" title="Delete">' + ic('trash') + 'Delete</button></div>' +
+      '<div class="fb-selbar fb-ui" id="fbSelbar" hidden><button type="button" data-sa="turn" class="fb-sa-t" title="Turn 90°">' + ic('turn') + '</button><button type="button" data-sa="flip" class="fb-sa-t" title="Flip left-right">' + ic('flip') + '</button><button type="button" data-sa="level" class="fb-sa-l" title="Level the handwriting: every word onto one baseline">' + ic('level') + 'Level</button><button type="button" data-sa="dup" title="Duplicate (Ctrl + D)">' + ic('dup') + 'Duplicate</button><button type="button" data-sa="del" title="Delete">' + ic('trash') + 'Delete</button></div>' +
       '<div class="fb-notebar fb-ui" id="fbNotebar" hidden><button type="button" data-na="smaller" title="Smaller text">' + ic('smaller') + '</button><button type="button" data-na="bigger" title="Bigger text">' + ic('bigger') + '</button><button type="button" data-na="bold" title="Bold (Ctrl + B)"><b style="font-size:15px">B</b></button><button type="button" data-na="del" title="Delete text box">' + ic('trash') + '</button></div>' +
-      '<div class="fb-pop fb-wpop fb-ui" id="fbWPop" hidden><span id="fbWLabel">Thickness</span><input type="range" id="fbW" aria-label="Thickness"><span id="fbWVal"></span></div>' +
+      '<div class="fb-pop fb-wpop fb-ui" id="fbWPop" hidden><div class="fb-wrow"><span id="fbWLabel">Thickness</span><input type="range" id="fbW" aria-label="Thickness"><span id="fbWVal"></span></div><div class="fb-wrow fb-smooth" id="fbSmooth"><span title="Smooths the wobble of slow writing and gives the ends a pen-like taper">Smoothing</span><span class="fb-segs"><button type="button" data-sm="0">Off</button><button type="button" data-sm="1">Light</button><button type="button" data-sm="2">Strong</button></span></div></div>' +
       '<div class="fb-pop fb-panel fb-ui" id="fbShapePanel" hidden role="dialog" aria-label="Shapes"><div class="fb-ph" title="Drag to move"><span>Shapes</span><span class="fb-phb"><button type="button" data-min="1" aria-label="Fold shapes" title="Fold">' + ic('minus') + '</button><button type="button" data-close="1" aria-label="Close shapes" title="Close">' + ic('x') + '</button></span></div><div class="fb-pb" id="fbShBody"></div><span class="fb-grip" aria-hidden="true" title="Drag to resize"></span></div>' +
       '<div class="fb-pop fb-panel fb-ui" id="fbSymPanel" hidden role="dialog" aria-label="Symbols"><div class="fb-ph" title="Drag to move"><span>Symbols</span><span class="fb-phb"><button type="button" data-min="1" aria-label="Fold symbols" title="Fold">' + ic('minus') + '</button><button type="button" data-close="1" aria-label="Close symbols" title="Close">' + ic('x') + '</button></span></div><div class="fb-pb" id="fbSpBody"></div><span class="fb-grip" aria-hidden="true" title="Drag to resize"></span></div>' +
       '<div class="fb-pop fb-panel fb-ui" id="fbGeoPanel" hidden role="dialog" aria-label="Geometry and graphs"><div class="fb-ph" title="Drag to move"><span>Geometry &amp; graphs</span><span class="fb-phb"><button type="button" data-min="1" aria-label="Fold geometry" title="Fold">' + ic('minus') + '</button><button type="button" data-close="1" aria-label="Close geometry" title="Close">' + ic('x') + '</button></span></div><div class="fb-pb" id="fbGeoBody"></div><span class="fb-grip" aria-hidden="true" title="Drag to resize"></span></div>' +
@@ -403,7 +410,7 @@
       });
       if (!(g && (g.kind === 'move' || g.kind === 'resize'))){
         selbar.hidden = false;
-        { const t = selected().some(it => it.kind === 'ink' && canTurn(it.o)); selbar.querySelectorAll('.fb-sa-t').forEach(b => b.hidden = !t); }
+        { const t = selected().some(it => it.kind === 'ink' && canTurn(it.o)); selbar.querySelectorAll('.fb-sa-t').forEach(b => b.hidden = !t); selbar.querySelector('.fb-sa-l').hidden = penSel().length < 2; }
         const ys = hs.map(h => h.y), hi = Math.min(ay - 4, ...ys), lo = Math.max(ay + bh + 4, ...ys);
         const bwS = selbar.offsetWidth || 190, top = hi - 14 - (selbar.offsetHeight || 42);
         selbar.style.left = Math.max(8, Math.min(W - bwS - 8, ax + bw / 2 - bwS / 2)) + 'px';
@@ -686,7 +693,18 @@
     items.forEach(it => { const c = Object.assign({}, it.o, { c: color }); (it.kind === 'ink' ? S.ink : S.notes)[it.i] = c; });
     renderNotes(); changed(); return true;
   }
-  $('#fbSelbar').addEventListener('click', e => { const b = e.target.closest('[data-sa]'); if (!b) return; const a = b.dataset.sa; if (a === 'del') deleteSel(); else if (a === 'turn') turnSel(90); else if (a === 'flip') turnSel(0, 'x'); else duplicateSel(); });
+  /* the same handwriting smoothing as Annotation (one setting for both) */
+  $('#fbSmooth').addEventListener('click', e => { const b = e.target.closest('[data-sm]'); if (!b) return; INK.smooth = +b.dataset.sm; try { localStorage.setItem('nt-ink-smooth', String(INK.smooth)); } catch (er) {} syncWidthPop(); });
+  /* Level: the selected words of handwriting onto one baseline, as in Annotation */
+  function penSel(){ return S.ink.filter(st => S.sel.includes(st.id) && st.t === 'pen' && st.pts && st.pts.length >= 6); }
+  function levelSel(){
+    const pen = penSel(); if (pen.length < 2 || typeof levelStrokes !== 'function') return;
+    const cl = pen.map(clone), [words, moved] = levelStrokes(cl);
+    if (!moved){ toast('Already level.'); return; }
+    pushUndo(); const by = new Map(cl.map(c => [c.id, c])); S.ink = S.ink.map(st => by.get(st.id) || st); changed();
+    toast('Leveled ' + moved + ' of ' + words + ' word' + (words > 1 ? 's' : '') + ' onto one baseline.');
+  }
+  $('#fbSelbar').addEventListener('click', e => { const b = e.target.closest('[data-sa]'); if (!b) return; const a = b.dataset.sa; if (a === 'level') levelSel(); else if (a === 'del') deleteSel(); else if (a === 'turn') turnSel(90); else if (a === 'flip') turnSel(0, 'x'); else duplicateSel(); });
 
   /* ---------- pointer input ---------- */
   let G = null, lastPenAt = 0, spaceDown = false;
@@ -1141,6 +1159,7 @@
     const kind = kindOf(), rg = RANGE[kind], s = $('#fbW');
     s.min = rg[0]; s.max = rg[1]; s.step = rg[2]; s.value = P.width[kind];
     $('#fbWLabel').textContent = kind === 'er' ? 'Eraser' : 'Thickness'; $('#fbWVal').textContent = String(Math.round(P.width[kind] * 10) / 10);
+    const sm = $('#fbSmooth'); sm.hidden = kind !== 'pen'; sm.querySelectorAll('[data-sm]').forEach(b => b.classList.toggle('cur', +b.dataset.sm === (INK.smooth | 0)));
   }
   /* The board drives the slider itself: on iPad, Safari only moves a range by its small thumb (a tap on the track does
      nothing) and the slider sits inside the board, which claims every touch. Here a tap or drag anywhere on it, with the

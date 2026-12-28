@@ -268,5 +268,6 @@
     st.fs = r(Math.max(2, (st.fs || 14) * f)); st.sw = Math.max(.1, Math.round((st.sw || 1.6) * f * 100) / 100);
   });
 
-  window.FBMeas = { isMeas, make, draw, box, hit, onLabel, labelBox, dragEnd, ends, text, value, setReal, UNITS, PPU, angDeg, unit, setUnit, cardOpen, cardHide, cardShown, sizeText, pill, pillHide };
+  const lenStr = (v, ppi, u) => { u = u || UNIT; return fmt(Math.abs(v) / (PPU[u] * (ppi || 96) / 96)) + ' ' + u; };
+  window.FBMeas = { lenStr, isMeas, make, draw, box, hit, onLabel, labelBox, dragEnd, ends, text, value, setReal, UNITS, PPU, angDeg, unit, setUnit, cardOpen, cardHide, cardShown, sizeText, pill, pillHide };
 })();
