@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-corners-v98" />
+    <meta name="app-build" content="2026-12-28-geoann-v99" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1123,6 +1123,22 @@
       .sym-chip{min-height:36px;min-width:38px;font-size:14px;}
       .sym-chip.ring{width:42px;min-width:42px;height:42px;font-size:13px;}
       .sp-foot{padding-right:36px;}
+      /* geometry and graphs (geo-ui.js builds the panel) */
+      #pagesCol.ink-on.tool-geo .ink-canvas{cursor:crosshair;}
+      #geoBody .fb-ghint{position:sticky;top:0;z-index:1;margin:0 -14px 6px;padding:7px 14px;font-size:12.5px;line-height:1.4;color:var(--ink-2);background:var(--surface);border-block:1px solid var(--line);}
+      #geoBody .fb-ghint.err{color:#b4261b;background:#fdeceb;}
+      #geoBody .fb-gsec{padding:6px 0 8px;border-bottom:1px solid var(--line);} #geoBody .fb-gsec:last-child{border-bottom:0;}
+      #geoBody .fb-gh{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px;}
+      #geoBody .fb-gchips{display:flex;flex-wrap:wrap;gap:5px;}
+      #geoBody .sym-chip.fb-gc{min-width:0;min-height:0;height:30px;padding:0 9px;font-size:12.5px;font-weight:600;}
+      #geoBody .fb-gopts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12.5px;color:var(--ink-2);}
+      #geoBody .fb-gopts label{display:flex;align-items:center;gap:5px;} #geoBody .fb-gopts span{display:flex;align-items:center;gap:4px;}
+      #geoBody .fb-gopts .sym-chip.fb-gc{height:26px;padding:0 8px;}
+      #geoBody .fb-gin{display:flex;gap:6px;margin-top:8px;}
+      #geoBody .fb-gin input{flex:1;min-width:0;height:34px;border:1px solid var(--control);border-radius:9px;padding:0 10px;font-size:13.5px;background:var(--surface);color:var(--ink);}
+      #geoBody .fb-grange{margin-top:7px;font-size:12.5px;color:var(--ink-2);}
+      #geoBody .fb-grange input{width:46px;height:26px;border:1px solid var(--control);border-radius:7px;padding:0 6px;font-size:12.5px;margin:2px 0;background:var(--surface);color:var(--ink);}
+      #geoBody .fb-gnote{margin-top:7px;font-size:11.5px;line-height:1.45;color:var(--muted);}
       #inkSmooth[data-level="0"]{opacity:.55;} #inkSmooth[data-level="2"]{color:var(--accent);background:var(--accent-soft);}
       .drive-banner{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:320;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));width:max-content;padding:10px 10px 10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:var(--shadow-lg);animation:pop-in .2s var(--ease);}
       .db-ico{width:36px;height:36px;border-radius:50%;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center;flex:none;} .db-ico svg{width:19px;height:19px;}
@@ -1257,9 +1273,10 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-corners-v98"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-corners-v98"></script>
-    <script defer src="freeboard.js?v=2026-12-28-corners-v98"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-geoann-v99"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-geoann-v99"></script>
+    <script defer src="geo-ui.js?v=2026-12-28-geoann-v99"></script>
+    <script defer src="freeboard.js?v=2026-12-28-geoann-v99"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -1563,6 +1580,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
         <button class="fmt-btn" id="inkSyms" title="Symbols — word classes (N, V, A, ADV) and syntax labels (NP, AP, AdvP …)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16 12 7l3.5 9M9.8 13.2h4.4"/></svg></button>
         <button class="fmt-btn" id="inkSmooth" title="Handwriting smoothing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 19 9-9"/><path d="m13 4 1 2.2L16.2 7 14 8l-1 2.2L12 8 9.8 7 12 6.2Z"/><path d="m18.5 12 .6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z"/></svg></button>
         <button class="fmt-btn" id="inkShapes" title="Shapes and brackets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="10" rx="1"/><circle cx="16.5" cy="16.5" r="5"/></svg></button>
+        <button class="fmt-btn" id="inkGeo" title="Geometry and graphs: build a figure point by point, draw ready-made figures, plot y = f(x)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3.5 19h17Z"/><path d="M12 4v15" stroke-dasharray="2 2.4"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="3.5" cy="19" r="1.6" fill="currentColor"/><circle cx="20.5" cy="19" r="1.6" fill="currentColor"/></svg></button>
         <div class="bar-sep"></div>
         <button class="fmt-btn" id="inkStyleBtn" title="Colour" style="display:none"><span id="inkStyleDot"></span></button>
         <button class="fmt-btn" id="inkSizeBtn" title="Thickness" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 6h16" stroke-width="1.4"/><path d="M4 12h16" stroke-width="2.6"/><path d="M4 18.5h16" stroke-width="4.2"/></svg></button>
@@ -1682,6 +1700,11 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       <div class="sp-body" id="spBody"></div>
       <div class="sp-foot">Size <input type="number" id="spW" min="6" max="400" step="1" inputmode="numeric" aria-label="Width" /> × <input type="number" id="spH" min="6" max="400" step="1" inputmode="numeric" aria-label="Height" /> pt</div>
       <span class="sp-resize" id="spResize" aria-hidden="true"></span>
+    </div>
+    <div class="sym-panel hidden" id="geoPanel" role="dialog" aria-label="Geometry and graphs">
+      <div class="sp-head" id="geoHead"><span>Geometry &amp; graphs</span><button id="geoClose" aria-label="Close geometry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="sp-body" id="geoBody"></div>
+      <span class="sp-resize" id="geoResize" aria-hidden="true"></span>
     </div>
     <div class="drive-banner hidden" id="driveBanner" role="alert">
       <span class="db-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 1 1 .6-8.96A5.5 5.5 0 0 1 18.3 11 3.8 3.8 0 0 1 17.5 18H7Z"/><path d="m4 4 16 16"/></svg></span>
@@ -6095,6 +6118,7 @@ function fitStroke(st, ob, nb){
   const sx = ob.w ? nb.w / ob.w : 1, sy = ob.h ? nb.h / ob.h : 1;
   if (st.pts){ for (let i = 0; i < st.pts.length; i += 3){ st.pts[i] = nb.x + (st.pts[i] - ob.x) * sx; st.pts[i + 1] = nb.y + (st.pts[i + 1] - ob.y) * sy; } }
   else if (st.x2 !== undefined){ st.x = nb.x + (st.x - ob.x) * sx; st.y = nb.y + (st.y - ob.y) * sy; st.x2 = nb.x + (st.x2 - ob.x) * sx; st.y2 = nb.y + (st.y2 - ob.y) * sy; if (st.x3 !== undefined){ st.x3 = nb.x + (st.x3 - ob.x) * sx; st.y3 = nb.y + (st.y3 - ob.y) * sy; } }
+  else if (st.t === 'geo'){ scaleStroke(st, ob.x, ob.y, sx); moveStroke(st, nb.x - ob.x, nb.y - ob.y); }   // a figure keeps its shape
   else if (st.rot && rotatable(st)){ const f = (sx + sy) / 2, cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, ncx = nb.x + (cx - ob.x) * sx, ncy = nb.y + (cy - ob.y) * sy; st.bw *= f; st.bh *= f; st.x = ncx - st.bw / 2; st.y = ncy - st.bh / 2; }
   else { st.x = nb.x; st.y = nb.y; st.bw = nb.w; st.bh = nb.h; }
 }
@@ -6308,8 +6332,9 @@ function pointInPoly(x, y, poly){
   }
   return c;
 }
+const selTool = () => INK.tool === 'select' || INK.tool === 'shape' || INK.tool === 'geo';   // the tools that keep a selection
 function drawSel(ctx, p, k){
-  if ((INK.tool !== 'select' && INK.tool !== 'shape') || !INK.sel || INK.sel.p !== p) return;
+  if (!selTool() || !INK.sel || INK.sel.p !== p) return;
   const arr = selList(); if (!arr.length) return;
   const single = arr.length === 1 && isPolyShape(arr[0]), b = groupBox(arr), pad = 4 / (scale || 1);
   const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#0d7a64';
@@ -6345,6 +6370,7 @@ function redrawInk(p){
   paintCommitted(ci, ch, p, L.k, null);
   if (G && G.kind === 'draw' && !G.snapped && INK.live && INK.live.p === p && INK.live.st.t === 'pen') drawStroke(ci, INK.live.st, L.k);   // a redraw in the middle of a stroke must not wipe it
   drawSel(ci, p, L.k);
+  if (INK.tool === 'geo' && p === GEO_P && GU_){ ci.save(); ci.scale(L.k, L.k); GU_.overlay(ci); ci.restore(); }   // what is picked for the step, in orange
 }
 /* the screen always catches up with what is saved: shortly after you stop writing, the page is repainted from the stored strokes */
 const recentPen = {};   // page -> last few saved pen strokes, checked on screen
@@ -6827,6 +6853,73 @@ function measLabelTap(p, x, y, e){
   FBMeas.cardOpen(hit, e.clientX, e.clientY, c => { const A = inkList(p, true), i = A.findIndex(s => s.id === c.id); if (i < 0) return null; pushUndo(p); A[i] = c; redrawInk(p); scheduleSave(); return c; });
   return true;
 }
+/* ---------- geometry and graphs: the panel and the steps are geo-ui.js, as on Free Board; a figure is one drawing (t 'geo') on a page ---------- */
+INK.geo = { mode: 'seg', val: false, arcs: 1, tri: {} };
+try { const o = JSON.parse(localStorage.getItem('nt-geo-prefs') || 'null'); if (o){ Object.assign(INK.geo, o); INK.geo.tri = Object.assign({}, o.tri || {}); } } catch (e) {}
+let GEO_P = 1, GU_ = null;
+/* the part of page p on screen (page units), or null */
+function pageView(p){
+  const w = document.querySelector('.page-wrap[data-page="' + p + '"]'), sz = pageSizes[p - 1]; if (!w || !sz) return null;
+  const r = w.getBoundingClientRect(), sc = ($('#pagesScroll') || document.body).getBoundingClientRect(), k = r.width / sz.w || 1;
+  const x0 = Math.max(r.left, sc.left, 0), x1 = Math.min(r.right, sc.right, innerWidth), y0 = Math.max(r.top, sc.top, 0), y1 = Math.min(r.bottom, sc.bottom, innerHeight);
+  if (x1 - x0 < 20 || y1 - y0 < 20) return null;
+  return { r, k, cx0: x0, cy0: y0, cx1: x1, cy1: y1, area: (x1 - x0) * (y1 - y0) };
+}
+function pageInView(){ let best = null, bp = GEO_P; document.querySelectorAll('.page-wrap[data-page]').forEach(w => { const p = +w.dataset.page, v = pageView(p); if (v && (!best || v.area > best.area)){ best = v; bp = p; } }); return bp; }
+/* the middle of what you can see of the page, beside the Geometry panel rather than under it */
+function geoMid(){
+  const v = pageView(GEO_P); if (!v) return [100, 100];
+  let x0 = v.cx0, x1 = v.cx1; const pn = $('#geoPanel');
+  if (pn && !pn.classList.contains('hidden')){ const q = pn.getBoundingClientRect(); if (q.right > x0 && q.left < x1 && q.width < (x1 - x0) * .6){ if (q.left - x0 > x1 - q.right) x1 = Math.min(x1, q.left); else x0 = Math.max(x0, q.right); } }
+  return [((x0 + x1) / 2 - v.r.left) / v.k, ((v.cy0 + v.cy1) / 2 - v.r.top) / v.k];
+}
+function geoRoom(){ const v = pageView(GEO_P); return v ? Math.min(v.cx1 - v.cx0, v.cy1 - v.cy0) * .62 : 300; }
+const saveGeoPrefs = () => { try { localStorage.setItem('nt-geo-prefs', JSON.stringify(INK.geo)); } catch (e) {} };
+function geoUI(){
+  if (GU_ || !window.FBGeoUI) return GU_;
+  GU_ = FBGeoUI.create({
+    pre: 'anGeo', items: () => inkList(GEO_P, true), setItems: L => setInkList(GEO_P, L), undo: () => pushUndo(GEO_P),
+    changed: () => { redrawInk(GEO_P); scheduleSave(); syncInkBar(); }, redraw: () => redrawInk(GEO_P),
+    z: () => scale, pen: () => ({ c: INK.color.pen, w: INK.width.pen }), prefs: () => INK.geo, savePrefs: saveGeoPrefs,
+    hitTop: (x, y) => tapHit(GEO_P, x, y), bb: st => bboxOf(st), mid: geoMid, room: geoRoom, forget: () => {},
+    setSel: ids => { const prev = INK.sel; INK.sel = ids.length ? { p: GEO_P, ids } : null; if (prev && prev.p !== GEO_P) redrawInk(prev.p); setTimeout(syncInkBar, 0); },
+    body: () => $('#geoPanel').classList.contains('hidden') ? null : $('#geoBody'),
+    onTool: () => { if (INK.tool !== 'geo') setInkTool('geo'); }
+  });
+  return GU_;
+}
+function openGeoPanel(open){
+  const el = $('#geoPanel'); if (!el) return;
+  el.classList.toggle('hidden', !open); $('#inkGeo').classList.toggle('active', INK.tool === 'geo');
+  if (open){ applyPanelGeo('geoPanel', panelGeoOf('geoPanel'), false); const U = geoUI(); if (U) U.open(); }
+}
+function panelGeoOf(id){
+  let g = null; try { g = JSON.parse(localStorage.getItem('nt-panel-' + id) || 'null'); } catch (e) {}
+  if (g) return g;
+  return window.innerWidth < 600 ? { w: window.innerWidth - 24, h: Math.min(360, window.innerHeight * .45), x: 12, y: window.innerHeight - Math.min(360, window.innerHeight * .45) - 90 } : { w: 340, h: Math.min(560, window.innerHeight - 130), x: 12, y: 90 };
+}
+function applyPanelGeo(id, g, save){
+  const el = $('#' + id);
+  g.w = Math.max(240, Math.min(g.w, window.innerWidth - 16)); g.h = Math.max(150, Math.min(g.h, window.innerHeight - 16));
+  g.x = Math.max(8, Math.min(g.x, window.innerWidth - g.w - 8)); g.y = Math.max(8, Math.min(g.y, window.innerHeight - 80));
+  el.style.width = g.w + 'px'; el.style.height = g.h + 'px'; el.style.left = g.x + 'px'; el.style.top = g.y + 'px'; el.style.minHeight = '150px';
+  if (save){ try { localStorage.setItem('nt-panel-' + id, JSON.stringify(g)); } catch (e) {} }
+  return g;
+}
+/* the pen goes down with Geometry: a ready-made figure is dragged out, a free point is dragged, the selection is moved, else a tap builds */
+function geoDown(p, x, y, e){
+  const U = geoUI(); if (!U) return;
+  if (p !== GEO_P){ U.GP.ids = []; const op = GEO_P; GEO_P = p; redrawInk(op); }
+  const touch = e.pointerType !== 'mouse';
+  if (U.GP.arm){ if (INK.sel){ const ps = INK.sel.p; INK.sel = null; redrawInk(ps); } G = { kind: 'gtpl', p, k: U.GP.arm, x0: x, y0: y, moved: false, cur: null }; return; }
+  const grab = U.grab(x, y, touch);
+  if (!grab && INK.geo.mode === 'move' && INK.sel && INK.sel.p === p){   // in Move, the selected figure (or shape) moves and sizes as with Select
+    const arr = selList(), b = arr.length ? groupBox(arr) : null, pad = 6 / scale;
+    if (b && (hitHandle(arr, x, y, 13 / scale) || (x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad))){ selectDown(p, x, y); if (G) return; }
+  }
+  G = { kind: 'geo', p, x0: x, y0: y, sx: e.clientX, sy: e.clientY, moved: false, drag: grab, cur: null, touch };
+}
+const geoPill = (st, e) => { if (window.FBMeas && st){ const t = FBMeas.sizeText(st, 72); if (t) FBMeas.pill(t, e.clientX, e.clientY); } };
 let fingerTap = null;   // one finger down while fingers move the page: if it lifts without moving, it may be a tap on a measure's number
 function inkDown(e, cv){
   lastInkAt = performance.now();
@@ -6867,6 +6960,7 @@ function inkDown(e, cv){
       if (INK.sel){ const ps = INK.sel.p; INK.sel = null; if (ps !== p) redrawInk(ps); }
       G = { kind: 'shape', p, x0: x, y0: y, moved: false }; INK.live = { p, st: makeShape(x, y, x, y) }; beginInteraction(p, null);
     }
+  } else if (tool === 'geo'){ geoDown(p, x, y, e);
   } else if (tool === 'eraser'){
     G = { kind: 'erase', p, changed: false }; eraseAt(p, x, y);
   } else if (tool === 'select'){ selectDown(p, x, y); }
@@ -6964,6 +7058,10 @@ function inkStep(e, x, y, cv){
       INK.live.st = caretFromDrag(G.x0, G.y0, x, y, G.apex); compose(p);
       if (!G.apex){ G.cx = x; G.cy = y; clearTimeout(G.timer); G.timer = setTimeout(() => { if (G && G.kind === 'shape' && !G.apex && Math.hypot(G.cx - G.x0, G.cy - G.y0) * scale > 14){ G.apex = [G.cx, G.cy]; try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} INK.live.st = caretFromDrag(G.x0, G.y0, G.cx, G.cy, G.apex); compose(G.p); } }, 260); }
     } else { INK.live.st = makeShape(G.x0, G.y0, x, y); compose(p); }
+  } else if (G.kind === 'gtpl'){ geoUI().tplStep(G, x, y); if (G.cur){ redrawInk(p); geoPill(G.cur, e); } }
+  else if (G.kind === 'geo'){
+    if (!G.moved && Math.hypot(e.clientX - G.sx, e.clientY - G.sy) < 5) return;
+    G.moved = true; if (G.drag){ geoUI().drag(G, x, y); redrawInk(p); geoPill(G.cur, e); }
   } else if (G.kind === 'erase'){ eraseAt(p, x, y); }
   else if (G.kind === 'lasso'){
     const l = G.pts[G.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) * scale > 3){ G.pts.push([x, y]); compose(p); }
@@ -7007,7 +7105,7 @@ function inkStep(e, x, y, cv){
         syncNotes(arr); compose(p); return;
       }
       const nb = { x: Math.min(x, ox), y: Math.min(y, oy), w: Math.max(4, Math.abs(x - ox)), h: Math.max(4, Math.abs(y - oy)) };
-      if (arr.length === 1 && (arr[0].k === 'img' || (arr[0].k === 'sym' && arr[0].ring))){ nb.h = nb.w * ob.h / ob.w; nb.y = (G.h === 'nw' || G.h === 'ne') ? oy - nb.h : oy; }
+      if (arr.length === 1 && (arr[0].k === 'img' || arr[0].t === 'geo' || (arr[0].k === 'sym' && arr[0].ring))){ nb.h = nb.w * ob.h / ob.w; nb.y = (G.h === 'nw' || G.h === 'ne') ? oy - nb.h : oy; }
       arr.forEach((st, i) => { const base = clone(G.origs[i]); fitStroke(base, ob, nb); copyInto(st, base); });
     }
     syncNotes(arr); compose(p);
@@ -7030,8 +7128,10 @@ function inkUp(e, cv, cancelled){
     const nav = navActive(), had = TP.delete(e.pointerId);
     if (had && nav){
       const ft = fingerTap; fingerTap = null;
-      if (ft && ft.id === e.pointerId && TP.size === 0 && performance.now() - ft.t < 450 && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 10 && (INK.tool === 'shape' || INK.tool === 'select') && ft.cv.isConnected){
-        const [x, y] = pagePt(e, ft.cv); if (measLabelTap(+ft.cv.parentNode.dataset.page, x, y, e)){ cancelInertia(); return; }
+      if (ft && ft.id === e.pointerId && TP.size === 0 && performance.now() - ft.t < 450 && Math.hypot(e.clientX - ft.x, e.clientY - ft.y) < 10 && (INK.tool === 'shape' || INK.tool === 'select' || INK.tool === 'geo') && ft.cv.isConnected){
+        const [x, y] = pagePt(e, ft.cv), pg = +ft.cv.parentNode.dataset.page;
+        if (INK.tool === 'geo' && geoUI()){ if (pg !== GEO_P){ geoUI().GP.ids = []; GEO_P = pg; } cancelInertia(); geoUI().tap(x, y, true); return; }   // a finger tap builds too, while fingers move the page
+        if (measLabelTap(pg, x, y, e)){ cancelInertia(); return; }
       }
       if (TP.size < 2) pinch = null; if (TP.size === 0) startInertia(); return;
     }
@@ -7088,7 +7188,9 @@ function inkUp(e, cv, cancelled){
       INK.sel = { p, ids: [st.id] }; INK.lastPlacedId = st.id; setTimeout(syncInkBar, 0);   // …and what you just placed is selected, with handles to move / resize it
     }
     redrawInk(p);
-  } else if (g.kind === 'erase'){ if (g.changed) scheduleSave(); redrawInk(p); }
+  } else if (g.kind === 'gtpl'){ if (window.FBMeas) FBMeas.pillHide(); geoUI().tplEnd(g); }
+  else if (g.kind === 'geo'){ if (window.FBMeas) FBMeas.pillHide(); if (g.moved){ if (g.cur){ scheduleSave(); redrawInk(p); } } else if (!cancelled) geoUI().tap(g.x0, g.y0, g.touch); }
+  else if (g.kind === 'erase'){ if (g.changed) scheduleSave(); redrawInk(p); }
   else if (g.kind === 'lasso'){
     endInteraction(p);
     if (!cancelled && g.pts.length > 4){
@@ -7146,7 +7248,7 @@ function eraseAt(p, x, y){
   const list = inkList(p), out = []; let changed = false;
   list.forEach(st => {
     if (!cs.some(c => strokeHit(st, c[0], c[1], r))){ out.push(st); return; }
-    changed = true; if (st.k !== 'sym' && st.k !== 'img' && st.t !== 'meas') erasePieces(st, cs, r).forEach(pc => out.push(pc));   // a symbol, picture or measure is removed whole
+    changed = true; if (st.k !== 'sym' && st.k !== 'img' && st.t !== 'meas' && st.t !== 'geo') erasePieces(st, cs, r).forEach(pc => out.push(pc));   // a symbol, picture or measure is removed whole
   });
   if (!changed) return;
   if (!G.changed){ G.changed = true; pushUndo(p); }
@@ -7233,7 +7335,7 @@ function pasteClip(page, dx, dy){
   newNotes.forEach(c => currentReader.notes.push(c));
   if (newNotes.length) renderNotesForPage(p);
   if (!items.length && !INK.tool && newNotes.length){ selectNote(newNotes[0].id); scheduleSave(); redrawInk(p); return true; }   // text-box paste in text mode: just select the new box
-  if (INK.tool !== 'select' && INK.tool !== 'shape') setInkTool('select');
+  if (!selTool()) setInkTool('select');
   INK.sel = { p, ids: items.map(c => c.id), nids: newNotes.map(c => c.id) }; redrawInk(p); scheduleSave(); syncInkBar();
   return true;
 }
@@ -7271,6 +7373,9 @@ function syncToolUI(){
   $('#pagesCol').classList.toggle('ink-on', !!INK.tool);
   $('#pagesCol').classList.toggle('finger', INK.finger);
   $('#pagesCol').classList.toggle('tool-select', INK.tool === 'select');
+  $('#pagesCol').classList.toggle('tool-geo', INK.tool === 'geo');
+  { const gb = $('#inkGeo'); if (gb) gb.classList.toggle('active', INK.tool === 'geo'); }
+  if (!INK.tool){ const gp = $('#geoPanel'); if (gp) gp.classList.add('hidden'); }
   $('#inkBar').classList.toggle('hidden', !INK.tool); if (!INK.tool){ const pp = $('#inkStylePop'); if (pp) pp.classList.remove('open'); }
   document.querySelectorAll('#inkBar [data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === INK.tool));
   $('#inkShapes').classList.toggle('active', INK.shapeOpen && !!INK.tool || (INK.tool === 'shape' && INK.shape.k !== 'sym'));
@@ -7287,7 +7392,7 @@ function syncInkBar(){
   sl.min = rg[0]; sl.max = rg[1]; sl.step = rg[2]; sl.value = w; $('#inkWVal').textContent = fmtW(w);
   sl.title = kind === 'er' ? 'Eraser size' : 'Thickness';
   buildInkSwatches(); syncUndoUI(); { $('#inkStyleBtn').style.visibility = inkKind() === 'er' ? 'hidden' : ''; const dd = $('#inkStyleDot'); if (dd){ const kk = inkKind(); dd.style.background = kk === 'er' ? 'transparent' : (INK.color[kk] || '#111'); } }
-  { const has = !!(INK.sel && (INK.tool === 'select' || INK.tool === 'shape')); $('#inkDel').classList.toggle('hidden', !has); $('#inkDup').classList.toggle('hidden', !has); }
+  { const has = !!(INK.sel && selTool()); $('#inkDel').classList.toggle('hidden', !has); $('#inkDup').classList.toggle('hidden', !has); }
   $('#inkAlign').classList.toggle('hidden', !(INK.sel && INK.tool === 'select' && selList().filter(s => s.t === 'pen').length >= 2));
   positionInkBar();
 }
@@ -7399,15 +7504,17 @@ function setInkTool(t){
     if (editingId) finishEdit();
     selectNote(null);
   }
-  const prevSel = INK.sel;
-  INK.tool = t; if (t !== 'select' && t !== 'shape') INK.sel = null;
+  const prevSel = INK.sel, prevTool = INK.tool;
+  INK.tool = t; if (t !== 'select' && t !== 'shape' && t !== 'geo') INK.sel = null;
+  if (t !== 'geo' && GU_){ GU_.GP.arm = null; GU_.GP.ids = []; if (prevTool === 'geo') redrawInk(GEO_P); }
+  if (t === 'geo' && prevTool !== 'geo') openGeoPanel(true);
   if (prevSel && !INK.sel) redrawInk(prevSel.p);
   hidePops();
   syncToolUI(); updateToolbarVisibility(); syncSymPanel(); syncShapePanel();
 }
 function setInkWidth(v){
   const kind = inkKind(); INK.width[kind] = v;
-  if ((INK.tool === 'select' || INK.tool === 'shape') && INK.sel){
+  if (selTool() && INK.sel){
     const arr = selList();
     if (arr.length){ if (!INK._wu){ pushUndo(INK.sel.p); INK._wu = true; } arr.forEach(st => { st.sw = v; }); redrawInk(INK.sel.p); scheduleSave(); }
   }
@@ -7492,7 +7599,7 @@ function markSymCur(){
 function setGroupCircle(g, on){
   INK.symCirc[g] = !!on; try { localStorage.setItem('nt-sym-circ', JSON.stringify(INK.symCirc)); } catch (e) {}
   if (INK.tool === 'shape' && INK.shape.k === 'sym' && !INK.shape.it && INK.shape.txt && symGroupOf(INK.shape) === g) INK.shape.ring = !!on;
-  if (INK.sel && (INK.tool === 'select' || INK.tool === 'shape')){
+  if (INK.sel && selTool()){
     const arr = selList().filter(st => st.k === 'sym' && !st.it && symGroupOf(st) === g && !!st.ring !== !!on);
     if (arr.length){ pushUndo(INK.sel.p); arr.forEach(st => { st.ring = !!on; const z = symSize(st.txt, !!on, st.txt2), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2; st.bw = z[0]; st.bh = z[1]; st.x = r1(cx - z[0] / 2); st.y = r1(cy - z[1] / 2); }); redrawInk(INK.sel.p); scheduleSave(); }
   }
@@ -7596,7 +7703,7 @@ function rotateSel(d){
 function setLineStyle(id){
   INK.ls = id === 'solid' ? '' : id; try { localStorage.setItem('nt-line-style', INK.ls); } catch (e) {}
   document.querySelectorAll('#shBody .ls-btn').forEach(b => b.classList.toggle('cur', b.dataset.ls === id));
-  if ((INK.tool === 'select' || INK.tool === 'shape') && INK.sel){
+  if (selTool() && INK.sel){
     const arr = selList().filter(s => s.t === 'shape' && s.k !== 'sym' && s.k !== 'img');
     if (arr.length){ pushUndo(INK.sel.p); arr.forEach(s => { if (INK.ls) s.ls = INK.ls; else delete s.ls; }); redrawInk(INK.sel.p); scheduleSave(); }
   }
@@ -7802,6 +7909,21 @@ $('#picInput').addEventListener('change', e => { const f = e.target.files; addPi
   $('#inkBar').addEventListener('pointerdown', e => { if (!e.target.closest('input')) e.preventDefault(); }, true);
   document.querySelectorAll('#inkBar [data-tool]').forEach(b => b.addEventListener('click', () => setInkTool(b.dataset.tool)));
   $('#inkShapes').addEventListener('click', () => openShapePanel(!INK.shapeOpen));
+  $('#inkGeo').addEventListener('click', () => { if (INK.tool !== 'geo') setInkTool('geo'); else openGeoPanel($('#geoPanel').classList.contains('hidden')); });
+  $('#geoClose').addEventListener('click', () => openGeoPanel(false));
+  // panel actions (a graph, axes) go on the page you work on, or on the one you can see
+  $('#geoPanel').addEventListener('pointerdown', () => { if (!pageView(GEO_P)){ const np = pageInView(); if (np !== GEO_P){ if (GU_) GU_.GP.ids = []; GEO_P = np; } } }, true);
+  (function(){
+    const head = $('#geoHead'), grip = $('#geoResize'); let d = null, rz = null;
+    const cur = () => { const r = $('#geoPanel').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+    head.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); const g = cur(); d = { dx: e.clientX - g.x, dy: e.clientY - g.y, g }; try { head.setPointerCapture(e.pointerId); } catch (er) {} });
+    head.addEventListener('pointermove', e => { if (!d) return; d.g.x = e.clientX - d.dx; d.g.y = e.clientY - d.dy; applyPanelGeo('geoPanel', d.g, false); });
+    const endD = () => { if (d){ applyPanelGeo('geoPanel', d.g, true); d = null; } }; head.addEventListener('pointerup', endD); head.addEventListener('pointercancel', endD);
+    grip.addEventListener('pointerdown', e => { e.preventDefault(); const g = cur(); rz = { sx: e.clientX, sy: e.clientY, w: g.w, h: g.h, g }; try { grip.setPointerCapture(e.pointerId); } catch (er) {} });
+    grip.addEventListener('pointermove', e => { if (!rz) return; rz.g.w = rz.w + e.clientX - rz.sx; rz.g.h = rz.h + e.clientY - rz.sy; applyPanelGeo('geoPanel', rz.g, false); });
+    const endR = () => { if (rz){ applyPanelGeo('geoPanel', rz.g, true); rz = null; } }; grip.addEventListener('pointerup', endR); grip.addEventListener('pointercancel', endR);
+    window.addEventListener('resize', () => { if (!$('#geoPanel').classList.contains('hidden')) applyPanelGeo('geoPanel', cur(), false); });
+  })();
   $('#shClose').addEventListener('click', () => openShapePanel(false));
   (function(){
     const head = $('#shHead'), grip = $('#shResize'); let d = null, rz = null;
@@ -7824,7 +7946,7 @@ $('#picInput').addEventListener('change', e => { const f = e.target.files; addPi
   document.addEventListener('pointerdown', e => { if (e.pointerType === 'pen') lastPenAt = performance.now(); }, true);
   document.addEventListener('pointermove', e => { if (e.pointerType === 'pen') lastPenAt = performance.now(); }, true);
   let panelBlock = 0;
-  ['#symPanel', '#inkBar'].forEach(sel => {
+  ['#symPanel', '#inkBar', '#geoPanel'].forEach(sel => {
     const el = $(sel);
     el.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && (Math.max(e.width || 0, e.height || 0) > 110 || performance.now() - lastPenAt < 900 || (G && !G.touch))){ e.stopPropagation(); e.preventDefault(); panelBlock = performance.now(); }
@@ -7889,10 +8011,10 @@ $('#picInput').addEventListener('change', e => { const f = e.target.files; addPi
     const t = e.target && e.target.tagName; if (t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT') return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); e.shiftKey ? inkRedo() : inkUndo(); }
     else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'd' && INK.sel){ e.preventDefault(); duplicateSelected(); }
-    else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'c' && INK.sel && (INK.tool === 'select' || INK.tool === 'shape')){ e.preventDefault(); copySelected(false); }
-    else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'x' && INK.sel && (INK.tool === 'select' || INK.tool === 'shape')){ e.preventDefault(); if (copySelected(true)){ deleteSelected(); toast('Cut — paste with Cmd/Ctrl+V.'); } }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'c' && INK.sel && selTool()){ e.preventDefault(); copySelected(false); }
+    else if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'x' && INK.sel && selTool()){ e.preventDefault(); if (copySelected(true)){ deleteSelected(); toast('Cut — paste with Cmd/Ctrl+V.'); } }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && INK.sel){ e.preventDefault(); deleteSelected(); }
-    else if (e.key === 'Escape'){ setInkTool(null); }
+    else if (e.key === 'Escape'){ if (INK.tool === 'geo' && GU_ && (GU_.GP.ids.length || GU_.GP.arm)){ GU_.GP.arm = null; GU_.reset(); GU_.syncPanel(); } else setInkTool(null); }
   }, true);
 })();
 
@@ -7969,7 +8091,7 @@ if(new URLSearchParams(location.search).get('tab')==='notehouse'){
   const PALETTE = ['#111111', '#D45060', '#2D7495', '#0d7a64', '#E07B00', '#7B4BB7', '#8a8f98', '#FFFFFF'];
   // stop the page underneath from starting a stroke, a lasso or a deselect
   [...BTN, pal].forEach(el => ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => el.addEventListener(ev, e => { e.stopPropagation(); if (ev !== 'touchstart') e.preventDefault(); }, { passive: false })));
-  function active(){ return !!(INK.sel && (INK.tool === 'select' || INK.tool === 'shape') && selList().length); }
+  function active(){ return !!(INK.sel && selTool() && selList().length); }
   function colourable(){ return selList().filter(st => st.k !== 'note' && st.k !== 'img' && st.t !== 'er'); }
   /* the selection's box on screen (for a rotated shape, the box around its rotated frame) */
   function screenBox(){

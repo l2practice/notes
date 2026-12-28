@@ -775,7 +775,7 @@
     else if (t === 'text'){ const id = hitTop(x, y); G = { kind: 'tap', x, y, note: id && isNoteId(id) ? id : null, cx: e.clientX, cy: e.clientY }; }
     else if (t === 'geo' && GP.arm){ G = { kind: 'gtpl', k: GP.arm, x0: x, y0: y, moved: false, cur: null }; }
     else if (t === 'geo'){
-      const grab = geoGrab(x, y, e.pointerType !== 'mouse');   // a free point first: it is dragged, even in a selected figure
+      const grab = GU ? GU.grab(x, y, e.pointerType !== 'mouse') : null;   // a free point first: it is dragged, even in a selected figure
       if (grab || P.geo.mode !== 'move' || !S.sel.length || !selGesture(e, x, y)) G = { kind: 'geo', x0: x, y0: y, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V), moved: false, touch: e.pointerType !== 'mouse', drag: grab };
     }
     redraw();
@@ -850,16 +850,11 @@
       } else if (P.shape.k === 'caret'){   // up to the apex, pause there (it locks), then down to the right foot
         g.st = shapeAt(g.x0, g.y0, x, y, g.apex); if (!g.apex){ g.st.x3 = g.st.x2; g.st.y3 = g.st.y2; g.cx = x; g.cy = y; clearTimeout(g.timer); g.timer = setTimeout(() => { if (G === g && !g.apex && Math.hypot(g.cx - g.x0, g.cy - g.y0) * z > 14){ g.apex = [g.cx, g.cy]; try { navigator.vibrate && navigator.vibrate(12); } catch (er) {} } }, 380); }
       } else g.st = shapeAt(g.x0, g.y0, x, y);
-    } else if (g.kind === 'gtpl'){
-      if (!g.moved && Math.hypot(x - g.x0, y - g.y0) * z < 6) return;
-      const f = tplIn(g.k, g.x0, g.y0, x, y); if (!f) return;
-      if (!g.moved){ g.moved = true; pushUndo(); S.ink = S.ink.concat([f]); }
-      else { S.ink = S.ink.slice(); S.ink[S.ink.length - 1] = f; }
-      g.cur = f;
+    } else if (g.kind === 'gtpl'){ GU.tplStep(g, x, y);
     } else if (g.kind === 'geo'){
       if (!g.moved && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 5) return;
       g.moved = true;
-      if (g.drag) geoDrag(g, x, y);
+      if (g.drag) GU.drag(g, x, y);
       else { S.V.x = g.V.x + e.clientX - g.sx; S.V.y = g.V.y + e.clientY - g.sy; }   // a drag on empty board moves the board
     } else if (g.kind === 'mlabel'){
       if (Math.hypot(x - g.x0, y - g.y0) * z > 4){ S.sel = [g.id]; G = { kind: 'move', x0: g.x0, y0: g.y0, items: null, moved: false, pid: g.pid, touch: g.touch, z: g.z }; step(e, x, y); }
@@ -1017,12 +1012,8 @@
     }
     if (g.kind === 'erase'){ if (g.changed) changed(); else redraw(); return; }
     if (g.kind === 'mlabel'){ S.sel = [g.id]; redraw(); if (!cancelled) measPop(g.id, g.cx, g.cy); return; }
-    if (g.kind === 'gtpl'){
-      if (!g.moved || !g.cur){ geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ': drag on the board to draw it. Its size shows as you go.'; geoHint(); redraw(); return; }
-      GP.arm = null; S.geoId = g.cur.id; GP.gid = g.cur.id; GP.ids = []; P.geo.mode = 'move'; S.sel = [g.cur.id]; savePrefs(); syncGeoPanel();
-      geoMsg = (GEO.TEMPLATE_NAMES[g.k] || 'Figure') + ' drawn. Drag its points to fit your problem, or the figure to move it.'; geoHint(); changed(); return;
-    }
-    if (g.kind === 'geo'){ if (g.moved){ if (g.cur) changed(); else { saveViewSoon(); redraw(); } return; } if (!cancelled) geoTap(g.x0, g.y0, g.touch); return; }
+    if (g.kind === 'gtpl'){ GU.tplEnd(g); return; }
+    if (g.kind === 'geo'){ if (g.moved){ if (g.cur) changed(); else { saveViewSoon(); redraw(); } return; } if (!cancelled) GU.tap(g.x0, g.y0, g.touch); return; }
     if (g.kind === 'lasso'){
       const poly = g.pts; if (poly.length < 3){ S.sel = []; redraw(); return; }
       const inside = (x, y) => pointInPoly(x, y, poly), ids = [];
@@ -1190,7 +1181,7 @@
   function openPanel(which){
     $('#fbWPop').hidden = true;   // the other panel stays open: shapes and symbols can be out together
     const p = which === 'sym' ? $('#fbSymPanel') : which === 'geo' ? $('#fbGeoPanel') : $('#fbShapePanel');
-    if (which === 'geo'){ const was = p.hidden; $('#fbGeoBody').innerHTML = geoPanelHTML(); p.hidden = false; if (was) placePanel(p); geoHint(); syncGeoRange(); return; }
+    if (which === 'geo'){ const was = p.hidden; p.hidden = false; if (GU) GU.open(); if (was) placePanel(p); return; }
     if (which === 'sym') $('#fbSpBody').innerHTML = symPanelHTML('fbSym');
     else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + measRow() + '<div class="shape-tip">Drag on the board to draw it. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
     const was = p.hidden; p.hidden = false; if (was) placePanel(p); markPanels();
@@ -1290,189 +1281,15 @@
      and circles in the order the step asks. Points snap to the points, lines and circles under the pen, and to where two
      of them cross. Drag a free point and everything built on it follows. */
   const GEO = window.FBGeo || null;
-  const GEO_MODES = [
-    ['move', 'Move', 'Drag a point, or a name to place it.'],
-    ['pt', 'Point', 'Tap the board, a line or a circle.'],
-    ['seg', 'Segment', 'Tap two points.'], ['line', 'Line', 'Tap two points.'], ['ray', 'Ray', 'Tap where it starts, then a point it passes.'], ['vec', 'Vector', 'Tap where it starts, then where it ends.'],
-    ['poly', 'Polygon', 'Tap the corners; tap the first corner again to close.'],
-    ['circ', 'Circle', 'Tap the centre, then a point on the circle.'], ['circ3', 'Circle, 3 points', 'Tap three points.'],
-    ['mid', 'Midpoint', 'Tap a segment, or two points.'], ['perp', 'Perpendicular', 'Tap a line and a point.'], ['par', 'Parallel', 'Tap a line and a point.'],
-    ['pbis', 'Perp. bisector', 'Tap a segment, or two points.'], ['abis', 'Angle bisector', 'Tap A, the vertex, then B.'], ['foot', 'Altitude', 'Tap a point and a line: the foot and the right angle are drawn.'],
-    ['isect', 'Intersection', 'Tap two lines or circles.'], ['tan', 'Tangent', 'Tap a circle and a point.'], ['ang', 'Angle', 'Tap A, the vertex, then B.'],
-    ['tick', 'Equal marks', 'Tap a segment: 1, 2, 3 marks, then none.'], ['dash', 'Dashed', 'Tap a line or a circle.'], ['hide', 'Hide', 'Tap something to hide it.'],
-    ['name', 'Rename', 'Tap a point to name it.'], ['del', 'Delete', 'Tap something to delete it (and what is built on it).']
-  ];
-  const GEO_TPL = [
-    ['Triangles', ['tri', 'iso', 'equi', 'right', 'rightiso']],
-    ['Quadrilaterals', ['quad', 'trap', 'isotrap', 'righttrap', 'para', 'rect', 'rhombus', 'square']],
-    ['Circles', ['circle', 'cirtri', 'cirquad', 'tangents', 'twocirc']],
-    ['Solids', ['tetra', 'pyr4', 'prism3', 'cuboid', 'cube', 'cone', 'cyl', 'sphere']]
-  ];
-  const GEO_TRI = [['alt', 'Altitudes'], ['med', 'Medians'], ['bis', 'Bisectors'], ['pb', 'Perp. bisectors'], ['cc', 'Circumcircle'], ['ic', 'Incircle']];
-  const GP = { ids: [], gid: null };   // what has been tapped so far for the current step
-  let geoMsg = '';
-  const geoMode = () => GEO_MODES.find(m => m[0] === P.geo.mode) || GEO_MODES[0];
-  function geoReset(msg){ GP.ids = []; geoMsg = msg || ''; geoHint(); redraw(); }
-  function geoHint(){
-    const el = $('#fbGeoHint'); if (!el) return; const m = geoMode();
-    el.textContent = geoMsg || (m[1] + (GP.ids.length ? ' · ' + GP.ids.length + ' picked' : '') + ': ' + m[2]);
-    el.classList.toggle('err', /^!/.test(geoMsg)); if (/^!/.test(geoMsg)) el.textContent = geoMsg.slice(1);
-  }
-  const geoItem = id => { const i = findIdx(S.ink, id); return i >= 0 && S.ink[i].t === 'geo' ? S.ink[i] : null; };
-  const tolL = (g, touch) => (touch ? 18 : 11) / S.V.z / g.s;
-  const toLocal = (g, x, y) => [(x - g.x) / g.s, (y - g.y) / g.s];
-  /* the figure a tap belongs to: one under the pen, else the one being built if the tap is near it */
-  function geoTarget(x, y){
-    const pending = GP.ids.length && geoItem(GP.gid); if (pending) return pending;   // a step that has begun finishes in its own figure
-    const tol = 30 / S.V.z;
-    for (let i = S.ink.length - 1; i >= 0; i--){ const st = S.ink[i]; if (st.t !== 'geo') continue; const b = bb(st); if (x >= b.x - tol && x <= b.x + b.w + tol && y >= b.y - tol && y <= b.y + b.h + tol) return st; }
-    const cur = geoItem(S.geoId); if (cur){ const b = bb(cur), m = 400 / S.V.z; if (x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m) return cur; }
-    return null;
-  }
-  function newGeo(x, y, objs){
-    const z = S.V.z; return { id: uid(), t: 'geo', x: r1(x), y: r1(y), s: 1 / z, lw: Math.max(1.4, Math.min(5, P.width.pen)), fs: 17, c: P.color.pen, objs: objs || [], n: 0 };
-  }
-  const isLineV = v => GEO.isLine(v), isCircV = v => GEO.isCirc(v), isPtV = v => GEO.isPt(v);
-  const seen = o => !o.h && !o.uh;
-  /* a point under the pen, or a new one: on a line or circle, where two of them cross, or free */
-  function pickPoint(w, lx, ly, tol, create){
-    const hit = GEO.pick(w, lx, ly, tol, (o, v) => seen(o) && isPtV(v)); if (hit) return { id: hit.id, made: false };
-    if (!create) return null;
-    const curves = GEO.pickAll(w, lx, ly, tol, (o, v) => seen(o) && (isLineV(v) || isCircV(v)));
-    if (curves.length >= 2){
-      let best = null, bd = 1e9;
-      for (let a = 0; a < curves.length; a++) for (let b = a + 1; b < curves.length; b++) for (const i of [0, 1]){
-        const t = { objs: w.objs.concat([{ id: '__t', k: 'isect', a: curves[a].id, b: curves[b].id, i }]) }, v = GEO.compute(t).get('__t');
-        if (v){ const d = Math.hypot(v.x - lx, v.y - ly); if (d < bd){ bd = d; best = { a: curves[a].id, b: curves[b].id, i }; } }
-      }
-      if (best && bd <= tol * 1.4) return { id: GEO.addObj(w, { k: 'isect', a: best.a, b: best.b, i: best.i, n: GEO.nextName(w) }), made: true };
-    }
-    if (curves.length){ const c = GEO.pick(w, lx, ly, tol, (o, v) => seen(o) && (isLineV(v) || isCircV(v))), t = GEO.paramOn(w, c.id, lx, ly); if (t !== null) return { id: GEO.addObj(w, { k: 'on', o: c.id, t, n: GEO.nextName(w) }), made: true }; }
-    return { id: GEO.addObj(w, { k: 'pt', x: r1(lx), y: r1(ly), n: GEO.nextName(w) }), made: true };
-  }
-  const pickKind = (w, lx, ly, tol, test) => GEO.pick(w, lx, ly, tol, (o, v) => seen(o) && !!v && test(o, v));
-  const colourOf = w => P.color.pen.toLowerCase() !== String(w.c).toLowerCase() ? { c: P.color.pen } : {};
-  const addTo = (w, o) => GEO.addObj(w, Object.assign(o, colourOf(w)));
-  /* one tap of the current step; returns true when the figure changed */
-  function geoStep(w, lx, ly, tol){
-    const mode = P.geo.mode, V = GEO.compute(w), obj = id => w.objs.find(o => o.id === id);
-    const takePt = () => { const r = pickPoint(w, lx, ly, tol, true); return r; };
-    const twoPts = (make) => { const r = takePt(); if (GP.ids.length && GP.ids[0] === r.id) return r.made; GP.ids.push(r.id); if (GP.ids.length === 2){ make(GP.ids[0], GP.ids[1]); GP.ids = []; } return true; };
-    if (mode === 'move') return false;
-    if (mode === 'pt'){ return takePt().made; }
-    if (mode === 'seg' || mode === 'line' || mode === 'ray' || mode === 'vec') return twoPts((a, b) => addTo(w, { k: mode, a, b }));
-    if (mode === 'circ') return twoPts((o, p) => addTo(w, { k: 'circ', o, p }));
-    if (mode === 'poly'){
-      const r = takePt();
-      if (GP.ids.length >= 3 && r.id === GP.ids[0]){ addTo(w, { k: 'seg', a: GP.ids[GP.ids.length - 1], b: r.id }); GP.ids = []; return true; }
-      if (GP.ids.length && GP.ids[GP.ids.length - 1] === r.id) return r.made;
-      if (GP.ids.length) addTo(w, { k: 'seg', a: GP.ids[GP.ids.length - 1], b: r.id });
-      GP.ids.push(r.id); return true;
-    }
-    if (mode === 'circ3' || mode === 'abis' || mode === 'ang'){
-      const r = takePt(); if (GP.ids.includes(r.id)) return r.made; GP.ids.push(r.id);
-      if (GP.ids.length === 3){ const [a, o, b] = GP.ids; GP.ids = [];
-        if (mode === 'circ3') addTo(w, { k: 'circ3', a, b: o, c: b });
-        else if (mode === 'abis') addTo(w, { k: 'abis', a, o, b });
-        else addTo(w, { k: 'ang', a, o, b, m: P.geo.arcs, v: P.geo.val ? 1 : 0 }); }
-      return true;
-    }
-    if (mode === 'mid' || mode === 'pbis'){
-      if (!GP.ids.length && !pickPoint(w, lx, ly, tol, false)){ const s = pickKind(w, lx, ly, tol, o => o.k === 'seg' || o.k === 'vec'); if (s){ if (mode === 'mid') addTo(w, { k: 'mid', a: s.a, b: s.b, n: GEO.nextName(w, 'M') }); else addTo(w, { k: 'pbis', a: s.a, b: s.b }); return true; } }
-      return twoPts((a, b) => { if (mode === 'mid') addTo(w, { k: 'mid', a, b, n: GEO.nextName(w, 'M') }); else addTo(w, { k: 'pbis', a, b }); });
-    }
-    if (mode === 'perp' || mode === 'par' || mode === 'foot' || mode === 'tan'){
-      // a point and a line (or a circle, for a tangent), in either order
-      const isTarget = (o, v) => mode === 'tan' ? isCircV(v) : isLineV(v);
-      let made = false, id = null; const pt = pickPoint(w, lx, ly, tol, false);
-      if (pt) id = pt.id; else { const L = pickKind(w, lx, ly, tol, isTarget); if (L) id = L.id; else { const r = takePt(); id = r.id; made = true; } }
-      if (GP.ids.includes(id)) return made;
-      GP.ids.push(id);
-      const p = GP.ids.find(i => isPtV(GEO.compute(w).get(i))), l = GP.ids.find(i => { const o = obj(i), v = GEO.compute(w).get(i); return o && v && isTarget(o, v); });
-      if (GP.ids.length >= 2 && !(p && l)){ GP.ids = [id]; return made; }
-      if (!(p && l)) return true;
-      GP.ids = [];
-      if (mode === 'perp' || mode === 'par') addTo(w, { k: mode, p, l });
-      else if (mode === 'foot'){
-        const f = addTo(w, { k: 'foot', p, l, n: GEO.nextName(w, 'H') }), V2 = GEO.compute(w), L = V2.get(l), F = V2.get(f), dl = L.dir.x * L.dir.x + L.dir.y * L.dir.y || 1;
-        const tf = ((F.x - L.p.x) * L.dir.x + (F.y - L.p.y) * L.dir.y) / dl;
-        const q = GEO.addObj(w, { k: 'on', o: l, t: tf + (tf > .5 ? -.35 : .35), h: 1 });
-        addTo(w, { k: 'seg', a: p, b: f }); addTo(w, { k: 'ang', a: p, o: f, b: q, m: 1 });
-      } else {
-        const C = GEO.compute(w).get(l), P0 = GEO.compute(w).get(p), d = Math.hypot(P0.x - C.cx, P0.y - C.cy);
-        if (Math.abs(d - C.r) <= tol * 1.5){ const po = obj(p); if (po.k === 'pt'){ po.k = 'on'; po.o = l; po.t = Math.atan2(P0.y - C.cy, P0.x - C.cx); delete po.x; delete po.y; } addTo(w, { k: 'tan', p, c: l }); }
-        else if (d > C.r){ [0, 1].forEach(i => { const t = addTo(w, { k: 'tanpt', p, c: l, i, n: GEO.nextName(w) }); addTo(w, { k: 'seg', a: p, b: t }); }); }
-        else geoMsg = '!That point is inside the circle: there is no tangent from it.';
-      }
-      return true;
-    }
-    if (mode === 'isect'){
-      const c = pickKind(w, lx, ly, tol, (o, v) => isLineV(v) || isCircV(v)); if (!c || GP.ids.includes(c.id)) return false;
-      GP.ids.push(c.id); if (GP.ids.length < 2) return true;
-      const [a, b] = GP.ids; GP.ids = []; let n = 0;
-      for (const i of [0, 1]){ const t = { objs: w.objs.concat([{ id: '__t', k: 'isect', a, b, i }]) }; if (GEO.compute(t).get('__t') && !(i === 1 && isLineV(V.get(a)) && isLineV(V.get(b)))){ addTo(w, { k: 'isect', a, b, i, n: GEO.nextName(w) }); n++; } }
-      if (!n) geoMsg = '!Those two do not cross.';
-      return true;
-    }
-    // the rest act on one thing under the pen; a point first, then whatever is closest
-    const any = () => { const r = pickPoint(w, lx, ly, tol, false); return r ? obj(r.id) : pickKind(w, lx, ly, tol, () => true); };
-    if (mode === 'tick'){ const s = pickKind(w, lx, ly, tol, o => o.k === 'seg' || o.k === 'vec'); if (!s) return false; s.tk = ((s.tk || 0) + 1) % 4; return true; }
-    if (mode === 'dash'){ const s = pickKind(w, lx, ly, tol, (o, v) => !isPtV(v) && o.k !== 'ang' && o.k !== 'axes' && o.k !== 'axes3'); if (!s) return false; s.d = s.d ? 0 : 1; return true; }
-    if (mode === 'hide'){ const s = any(); if (!s) return false; s.uh = 1; return true; }
-    if (mode === 'name'){ const r = pickPoint(w, lx, ly, tol, false); if (!r) return false; const o = obj(r.id), nm = prompt('Name of the point', o.n || ''); if (nm === null) return false; o.n = nm.trim().slice(0, 8); return true; }
-    if (mode === 'del'){ const s = any(); if (!s) return false; GEO.removeObj(w, s.id); return true; }
-    return false;
-  }
-  function geoTap(x, y, touch){
-    if (!GEO) return;
-    geoMsg = '';
-    if (P.geo.mode === 'move'){   // Move: a tap picks a figure (or anything) for Duplicate, Delete, moving and sizing
-      let id = hitTop(x, y);
-      if (!id) for (let i = S.ink.length - 1; i >= 0 && !id; i--){ const st = S.ink[i]; if (st.t !== 'geo') continue; const q = FBGeo.seenBox(st), bx = st.x + q.x * st.s, by = st.y + q.y * st.s; if (x >= bx && x <= bx + q.w * st.s && y >= by && y <= by + q.h * st.s) id = st.id; }   // inside the figure counts too
-      S.sel = id ? [id] : []; const it = id && S.ink.find(s => s.id === id);
-      if (it && it.t === 'geo'){ S.geoId = id; GP.gid = id; GP.ids = []; }
-      geoHint(); redraw(); return;
-    }
-    S.sel = [];
-    let g = geoTarget(x, y);
-    if (g && g.id !== GP.gid){ GP.ids = []; }
-    const builds = ['pt', 'seg', 'line', 'ray', 'vec', 'poly', 'circ', 'circ3'].includes(P.geo.mode);
-    if (!g && !builds){ geoMsg = '!Tap a figure. To start one, choose Point, Segment, Circle… or a ready-made figure.'; geoHint(); return; }
-    const fresh = !g, w = g ? clone(g) : newGeo(x, y);
-    GP.ids = GP.ids.filter(id => w.objs.some(o => o.id === id));   // after an undo, a picked thing may be gone
-    const [lx, ly] = toLocal(w, x, y);
-    const before = JSON.stringify(w.objs);
-    geoStep(w, lx, ly, tolL(w, touch));
-    S.geoId = w.id; GP.gid = w.id;
-    if (JSON.stringify(w.objs) !== before){
-      pushUndo();
-      if (!w.objs.length){ S.ink = S.ink.filter(s => s.id !== w.id); S.geoId = null; }
-      else if (fresh) S.ink = S.ink.concat([w]);
-      else { S.ink = S.ink.slice(); S.ink[findIdx(S.ink, w.id)] = w; }
-      changed();
-    }
-    geoHint(); redraw();
-  }
-  /* a free point (or a name, in Move) under the pen, to drag */
-  function geoGrab(x, y, touch){
-    if (!GEO) return null;
-    for (let i = S.ink.length - 1; i >= 0; i--){
-      const st = S.ink[i]; if (st.t !== 'geo') continue; const b = bb(st), m = 30 / S.V.z;
-      if (x < b.x - m || x > b.x + b.w + m || y < b.y - m || y > b.y + b.h + m) continue;
-      const [lx, ly] = toLocal(st, x, y), tol = tolL(st, touch);
-      const p = GEO.pick(st, lx, ly, tol, (o, v) => seen(o) && isPtV(v) && GEO.draggable(o)); if (p) return { gid: st.id, oid: p.id };
-      if (P.geo.mode === 'move'){ const L = GEO.labelAt(st, lx, ly); if (L) return { gid: st.id, oid: L.id, label: true, lo: (L.lo || [0, 0]).slice() }; }
-    }
-    return null;
-  }
-  function geoDrag(g, x, y){
-    if (!g.cur){ pushUndo(); S.ink = S.ink.slice(); const i = findIdx(S.ink, g.drag.gid); if (i < 0) return; g.cur = clone(S.ink[i]); S.ink[i] = g.cur; S.geoId = g.cur.id; }
-    const w = g.cur, [lx, ly] = toLocal(w, x, y), o = w.objs.find(q => q.id === g.drag.oid); if (!o) return;
-    if (g.drag.label){ o.lo = [r1(g.drag.lo[0] + (x - g.x0) / w.s), r1(g.drag.lo[1] + (y - g.y0) / w.s)]; }
-    else GEO.dragTo(w, o.id, lx, ly);
-    forget(w);
-  }
-  /* ready-made figures and graphs go in the middle of the view */
+  /* the panel, the steps and the ready-made figures are geo-ui.js (shared with Annotation); here is what it works on */
+  const GU = GEO && window.FBGeoUI ? FBGeoUI.create({
+    pre: 'fbGeo', items: () => S.ink, setItems: L => { S.ink = L; }, undo: pushUndo, changed: () => changed(), redraw: () => redraw(),
+    z: () => S.V.z, pen: () => ({ c: P.color.pen, w: P.width.pen }), prefs: () => P.geo, savePrefs,
+    hitTop, setSel: ids => { S.sel = ids; }, bb, mid: viewMid, room: () => Math.min(W, (H - 40)) * (W < 640 ? .42 : .7),
+    body: () => { const p = $('#fbGeoPanel'); return p && !p.hidden ? $('#fbGeoBody') : null; }, forget, onTool: () => { if (P.tool !== 'geo') setTool('geo'); }
+  }) : null;
+  const GP = GU ? GU.GP : { ids: [], gid: null, arm: null };
+  const geoHint = () => { if (GU) GU.hint(); }, geoReset = m => { if (GU) GU.reset(m); };
   function viewMid(){   // the middle of the part of the board you can see: not under the Geometry panel
     let cx = W / 2, cy = H / 2; const p = $('#fbGeoPanel');
     if (p && !p.hidden){ const r = p.getBoundingClientRect(), st = stage.getBoundingClientRect(), top = r.top - st.top, bot = r.bottom - st.top, lf = r.left - st.left, rt = r.right - st.left;
@@ -1480,103 +1297,7 @@
       else if (lf < W - rt) cx = (rt + W) / 2; else cx = lf / 2; }
     return [(cx - S.V.x) / S.V.z, (cy - S.V.y) / S.V.z];
   }
-  function geoPlace(g){ pushUndo(); S.ink = S.ink.concat([g]); S.geoId = g.id; GP.gid = g.id; GP.ids = []; changed(); }
-  /* a ready-made figure is not put down at once: pick it, then drag it out on the board, its size shown as it grows */
-  function geoTemplate(k){
-    if (k === 'oxy' || k === 'oxyz'){   // axes have no size to choose: they go in the middle of the view
-      const t = GEO.templates[k](P.geo.tri), [cx, cy] = viewMid(), g = newGeo(cx, cy, t.objs); g.n = t.n;
-      { const room = Math.min(W, (H - 40)) * (W < 640 ? .42 : .7), wb = FBGeo.worldBox(Object.assign({}, g, { x: 0, y: 0, s: 1 })), f = Math.min(1, room / Math.max(wb.w, wb.h)); g.s *= f; g.lw /= f; g.fs /= f; }   // lines and names keep their size on screen
-      g.lw = Math.max(1.4, Math.min(3, P.width.pen));
-      GP.arm = null; geoPlace(g); P.geo.mode = 'move'; savePrefs(); syncGeoPanel(); geoMsg = (GEO.TEMPLATE_NAMES[k] || 'Figure') + ' placed. Drag its free points to fit your problem.'; geoHint(); return;
-    }
-    GP.arm = GP.arm === k ? null : k; syncGeoPanel();
-    geoMsg = GP.arm ? (GEO.TEMPLATE_NAMES[k] || 'Figure') + ': drag on the board, from one corner to the other. Its size shows as you go.' : ''; geoHint();
-  }
-  /* the figure k, fitted to the box dragged from (x0, y0) to (x1, y1); it keeps its shape and grows from the corner where the drag began */
-  function tplIn(k, x0, y0, x1, y1){
-    const t = GEO.templates[k](P.geo.tri), z = S.V.z, g = newGeo(0, 0, t.objs); g.n = t.n;
-    const dw = Math.abs(x1 - x0), dh = Math.abs(y1 - y0); if (Math.max(dw, dh) * z < 6) return null;
-    const b = FBGeo.seenBox(g); if (!(b.w > 0 || b.h > 0)) return null;
-    const s = Math.max(b.w > 0 ? dw / b.w : 0, b.h > 0 ? dh / b.h : 0);   // what shows of the figure spans the drag; it keeps its shape
-    g.s = s; g.lw = Math.max(1.4, Math.min(5, P.width.pen)) / (s * z); g.fs = 17 / (s * z);   // lines and names keep their size on screen
-    g.x = r1((x1 >= x0 ? x0 : x0 - b.w * s) - b.x * s); g.y = r1((y1 >= y0 ? y0 : y0 - b.h * s) - b.y * s);
-    return g;
-  }
-  const GRAPH_COLS = ['#364bfe', '#fe423c', '#14935a', '#9a3fe0', '#e07b00'];
-  function geoGraph(text){
-    let r; try { r = GEO.readInput(text); } catch (e) { geoMsg = '!' + (e.message ? e.message.replace(/\.?$/, '.') : 'Could not read that.') + ' Try y = x^2 - 2x + 1, x^2 + y^2 = 9 or A(2; 3).'; geoHint(); return false; }
-    const three = r.kind === 'point' && r.v.length === 3, need = three ? 'axes3' : 'axes';
-    let g = geoItem(S.geoId), ax = g && g.objs.find(o => o.k === need);
-    let w;
-    if (ax){ w = clone(g); }
-    else { const t = GEO.templates[three ? 'oxyz' : 'oxy'](), [cx, cy] = viewMid(); w = newGeo(cx, cy, t.objs); w.n = t.n; w.lw = Math.max(1.4, Math.min(3, P.width.pen)); ax = w.objs[0]; g = null; }
-    if (r.kind === 'point'){
-      if (three) GEO.addObj(w, { k: 'p3', ax: ax.id, u: r.v[0], v: r.v[1], w: r.v[2], n: r.name || GEO.nextName(w), pr: 1 });
-      else GEO.addObj(w, { k: 'cpt', ax: ax.id, u: r.v[0], v: r.v[1], n: r.name || GEO.nextName(w) });
-    } else {
-      const n = w.objs.filter(o => o.k === 'fn' || o.k === 'eq').length, own = colourOf(w).c;
-      GEO.addObj(w, { k: r.kind, e: r.e, ax: ax.id, c: own || GRAPH_COLS[n % GRAPH_COLS.length] });
-    }
-    if (g){ pushUndo(); S.ink = S.ink.slice(); S.ink[findIdx(S.ink, w.id)] = w; S.geoId = w.id; changed(); } else geoPlace(w);
-    geoMsg = ''; geoHint(); syncGeoRange(); return true;
-  }
-  function geoAxes(){ const g = geoItem(S.geoId); return g && g.objs.find(o => o.k === 'axes'); }
-  function syncGeoRange(){ const a = geoAxes(), box = $('#fbGeoRange'); if (!box) return; box.hidden = !a; if (!a) return; [['x0', a.xr[0]], ['x1', a.xr[1]], ['y0', a.yr[0]], ['y1', a.yr[1]]].forEach(([k, v]) => { const el = box.querySelector('[data-r="' + k + '"]'); if (el && document.activeElement !== el) el.value = v; }); }
-  function geoSetRange(){
-    const g = geoItem(S.geoId); if (!g) return; const box = $('#fbGeoRange'), val = k => parseFloat((box.querySelector('[data-r="' + k + '"]').value || '').replace(',', '.'));
-    const x0 = val('x0'), x1 = val('x1'), y0 = val('y0'), y1 = val('y1'); if (![x0, x1, y0, y1].every(isFinite) || x1 - x0 < 1 || y1 - y0 < 1 || x1 - x0 > 200 || y1 - y0 > 200) return;
-    const w = clone(g), a = w.objs.find(o => o.k === 'axes'); if (!a) return;
-    // the picture keeps its size: the unit shrinks when the range grows
-    const u = a.u * Math.min((a.xr[1] - a.xr[0]) / (x1 - x0), (a.yr[1] - a.yr[0]) / (y1 - y0));
-    a.xr = [x0, x1]; a.yr = [y0, y1]; a.u = Math.round(u * 100) / 100;
-    pushUndo(); S.ink = S.ink.slice(); S.ink[findIdx(S.ink, w.id)] = w; changed();
-  }
-  function geoPanelHTML(){
-    const chip = (attr, val, label, cur) => '<button type="button" class="sym-chip fb-gc' + (cur ? ' cur' : '') + '" ' + attr + '="' + val + '">' + label + '</button>';
-    let h = '<div class="fb-ghint" id="fbGeoHint"></div>';
-    h += '<div class="fb-gsec"><div class="fb-gh">Build</div><div class="fb-gchips">' + GEO_MODES.map(m => chip('data-gm', m[0], m[1], P.geo.mode === m[0])).join('') + '</div>';
-    h += '<div class="fb-gopts"><label><input type="checkbox" data-go="val"' + (P.geo.val ? ' checked' : '') + '> Show degrees</label><span>Arcs ' + [1, 2, 3].map(n => chip('data-arcs', n, String(n), P.geo.arcs === n)).join('') + '</span></div>';
-    h += '<div class="fb-gopts">' + chip('data-gx', 'new', 'New figure') + chip('data-gx', 'unhide', 'Show hidden') + '</div></div>';
-    h += '<div class="fb-gsec"><div class="fb-gh">Graphs</div><div class="fb-gchips">' + chip('data-gt', 'oxy', 'Axes Oxy') + chip('data-gt', 'oxyz', 'Axes Oxyz') + '</div>';
-    h += '<div class="fb-gin"><input type="text" id="fbGeoIn" placeholder="y = x^2 - 2x · x^2 + y^2 = 9 · A(2; 3)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="sym-chip fb-gc" data-gx="add">Add</button></div>';
-    h += '<div class="fb-grange" id="fbGeoRange" hidden>x from <input data-r="x0" inputmode="decimal"> to <input data-r="x1" inputmode="decimal"> · y from <input data-r="y0" inputmode="decimal"> to <input data-r="y1" inputmode="decimal"></div>';
-    h += '<div class="fb-gnote">Lines: y = 2x + 1 or 2x − y + 3 = 0. Conics: x^2/9 + y^2/4 = 1, y^2 = 4x, x^2/4 − y^2 = 1. Circles: (x − 1)^2 + (y + 2)^2 = 4. Points in space: M(1; 2; 3) on Oxyz.</div></div>';
-    GEO_TPL.forEach(([title, ks], gi) => {
-      h += '<div class="fb-gsec"><div class="fb-gh">' + title + '</div><div class="fb-gchips">' + ks.map(k => chip('data-gt', k, GEO.TEMPLATE_NAMES[k], GP.arm === k)).join('') + '</div>';
-      if (!gi) h += '<div class="fb-gopts fb-gtri">With ' + GEO_TRI.map(([k, l]) => '<label><input type="checkbox" data-gtri="' + k + '"' + (P.geo.tri[k] ? ' checked' : '') + '> ' + l + '</label>').join('') + '</div>';
-      h += '</div>';
-    });
-    return h;
-  }
-  function syncGeoPanel(){ const b = $('#fbGeoBody'); if (!b || $('#fbGeoPanel').hidden) return; b.querySelectorAll('[data-gm]').forEach(c => c.classList.toggle('cur', c.dataset.gm === P.geo.mode)); b.querySelectorAll('[data-arcs]').forEach(c => c.classList.toggle('cur', +c.dataset.arcs === P.geo.arcs)); b.querySelectorAll('[data-gt]').forEach(c => c.classList.toggle('cur', c.dataset.gt === GP.arm)); geoHint(); syncGeoRange(); }
-  if (GEO){
-    $('#fbGeoBody').addEventListener('click', e => {
-      const m = e.target.closest('[data-gm]'); if (m){ P.geo.mode = m.dataset.gm; GP.arm = null; savePrefs(); if (P.tool !== 'geo') setTool('geo'); geoReset(); syncGeoPanel(); return; }
-      const a = e.target.closest('[data-arcs]'); if (a){ P.geo.arcs = +a.dataset.arcs; savePrefs(); syncGeoPanel(); return; }
-      const t = e.target.closest('[data-gt]'); if (t){ if (P.tool !== 'geo') setTool('geo'); geoTemplate(t.dataset.gt); return; }
-      const x = e.target.closest('[data-gx]'); if (!x) return;
-      if (x.dataset.gx === 'new'){ S.geoId = null; GP.gid = null; geoReset('The next point starts a new figure.'); }
-      else if (x.dataset.gx === 'unhide'){ const g = geoItem(S.geoId); if (!g || !g.objs.some(o => o.uh)) { geoMsg = '!Nothing is hidden in this figure.'; geoHint(); return; } const w = clone(g); w.objs.forEach(o => delete o.uh); pushUndo(); S.ink = S.ink.slice(); S.ink[findIdx(S.ink, w.id)] = w; changed(); }
-      else if (x.dataset.gx === 'add'){ const inp = $('#fbGeoIn'); if (inp.value.trim() && geoGraph(inp.value)) inp.value = ''; }
-    });
-    $('#fbGeoBody').addEventListener('change', e => {
-      const o = e.target.closest('[data-go]'); if (o){ P.geo.val = !!o.checked; savePrefs(); return; }
-      const tr = e.target.closest('[data-gtri]'); if (tr){ P.geo.tri[tr.dataset.gtri] = !!tr.checked; savePrefs(); return; }
-      if (e.target.closest('[data-r]')) geoSetRange();
-    });
-    $('#fbGeoBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'fbGeoIn'){ e.preventDefault(); if (e.target.value.trim() && geoGraph(e.target.value)) e.target.value = ''; } if (e.key === 'Enter' && e.target.closest('[data-r]')){ e.preventDefault(); geoSetRange(); } });
-  }
-  /* what is picked for the step, in orange; the figure being built gets a faint frame */
-  function geoOverlay(c){
-    if (!GEO || P.tool !== 'geo') return; const g = geoItem(S.geoId); if (!g) return;
-    const z = S.V.z, b = bb(g); c.save(); c.strokeStyle = '#f9731655'; c.lineWidth = 1 / z; c.setLineDash([5 / z, 4 / z]); c.strokeRect(b.x, b.y, b.w, b.h); c.setLineDash([]);
-    if (GP.gid === g.id && GP.ids.length){
-      const V = GEO.compute(g), hi = Object.assign({}, g, { c: '#f97316', lw: (g.lw || 2) * 1.9, objs: g.objs.map(o => Object.assign({}, o, { c: undefined, n: undefined, h: GP.ids.includes(o.id) ? 0 : 1 })) });
-      GEO.draw(c, hi);
-      GP.ids.forEach(id => { const v = V.get(id); if (isPtV(v)){ const X = g.x + v.x * g.s, Y = g.y + v.y * g.s; c.strokeStyle = '#f97316'; c.lineWidth = 2.2 / z; c.beginPath(); c.arc(X, Y, 8 / z, 0, 7); c.stroke(); } });
-    }
-    c.restore();
-  }
+  function geoOverlay(c){ if (GU && P.tool === 'geo') GU.overlay(c); }
 
   /* ---------- pictures: the Photo button, paste and drop (stored as in Annotation, so they sync to Drive) ---------- */
   function fileImg(file){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
