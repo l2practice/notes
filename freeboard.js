@@ -93,7 +93,7 @@
 #freeboardView .fb-pop{position:absolute;z-index:5;background:#fffffff2;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid #eadfd6;border-radius:20px;box-shadow:0 18px 44px -12px #2a1e1440;color:#252b39}
 #freeboardView .fb-pop[hidden]{display:none}
 #freeboardView .fb-wpop{left:50%;translate:-50% 0;bottom:calc(var(--tbh,56px) + 22px);padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600}
-#freeboardView .fb-wpop input{width:min(240px,52vw);accent-color:#252b39}
+#freeboardView .fb-wpop input{width:min(240px,52vw);height:32px;margin:0;accent-color:#252b39;touch-action:none;cursor:pointer}
 #freeboardView .fb-panel{right:14px;top:14px;width:min(320px,calc(100% - 28px));max-height:calc(100% - var(--tbh,56px) - 48px);display:flex;flex-direction:column;overflow:hidden}
 #freeboardView .fb-panel .fb-ph{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 6px 16px;font-weight:700;font-size:14px}
 #freeboardView .fb-panel .fb-ph button{width:30px;height:30px;border-radius:50%}
@@ -1043,6 +1043,20 @@
     s.min = rg[0]; s.max = rg[1]; s.step = rg[2]; s.value = P.width[kind];
     $('#fbWLabel').textContent = kind === 'er' ? 'Eraser' : 'Thickness'; $('#fbWVal').textContent = String(Math.round(P.width[kind] * 10) / 10);
   }
+  /* The board drives the slider itself: on iPad, Safari only moves a range by its small thumb (a tap on the track does
+     nothing) and the slider sits inside the board, which claims every touch. Here a tap or drag anywhere on it, with the
+     pencil, a finger or the mouse, sets the thickness. */
+  (function(){
+    const sl = $('#fbW'); let pid = null;
+    const setAt = e => { const r = sl.getBoundingClientRect(), mn = +sl.min, mx = +sl.max, st = +sl.step || 1, f = Math.max(0, Math.min(1, (e.clientX - r.left - 8) / Math.max(1, r.width - 16)));
+      const v = Math.round((mn + f * (mx - mn)) / st) * st, nv = String(Math.round(Math.max(mn, Math.min(mx, v)) * 100) / 100);
+      if (sl.value !== nv){ sl.value = nv; sl.dispatchEvent(new Event('input', { bubbles: true })); } };
+    sl.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); pid = e.pointerId; try { sl.setPointerCapture(pid); } catch (er) {} setAt(e); });
+    sl.addEventListener('pointermove', e => { if (pid === e.pointerId) setAt(e); });
+    const end = e => { if (pid === e.pointerId){ pid = null; sl.dispatchEvent(new Event('change', { bubbles: true })); } };
+    sl.addEventListener('pointerup', end); sl.addEventListener('pointercancel', end);
+    sl.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // no native drag on top of ours
+  })();
   $('#fbW').addEventListener('input', e => {
     const kind = kindOf(), v = +e.target.value; P.width[kind] = v; $('#fbWVal').textContent = String(Math.round(v * 10) / 10); savePrefs();
     if (S.sel.length && kind === 'pen' && (P.tool === 'select' || P.tool === 'shape')){ selected().forEach(it => { if (it.kind === 'ink' && it.o.k !== 'sym'){ it.o.sw = rr(v / S.V.z); forget(it.o); } }); redraw(); clearTimeout(syncWidthPop.t); syncWidthPop.t = setTimeout(() => changed(), 500); }
