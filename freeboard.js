@@ -22,6 +22,7 @@
 #freeboardView .fb-bar button.fb-b{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid #e4d9cf;border-radius:999px;background:#fff;font:inherit;font-size:13px;font-weight:600;color:#252b39;cursor:pointer;flex:none}
 #freeboardView .fb-bar button.fb-b:hover{background:#fbf1ea}
 #freeboardView .fb-bar button.fb-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@container (max-width:640px){#freeboardView .fb-bar button.fb-tb span{display:none}#freeboardView .fb-bar button.fb-tb{padding:0 9px}}
 #freeboardView .fb-bar button.fb-b.fb-primary{background:#252b39;border-color:#252b39;color:#fff}
 #freeboardView .fb-bar button.fb-b.fb-primary:hover{background:#3a4152}
 #freeboardView .fb-name{min-width:60px;max-width:min(46vw,420px);height:32px;border:1px solid transparent;border-radius:10px;padding:0 8px;background:transparent;font:inherit;font-size:15px;font-weight:700;color:inherit;text-overflow:ellipsis}
@@ -111,6 +112,7 @@
 /* selection actions, text box actions */
 #freeboardView .fb-selbar,#freeboardView .fb-notebar{position:absolute;z-index:4;display:flex;gap:2px;padding:4px;border-radius:16px;background:#252b39;color:#fff;box-shadow:0 10px 26px -8px #0006}
 #freeboardView .fb-selbar[hidden],#freeboardView .fb-notebar[hidden]{display:none}
+#freeboardView .fb-selbar button[hidden]{display:none}
 #freeboardView .fb-selbar button,#freeboardView .fb-notebar button{height:34px;min-width:34px;padding:0 10px;border-radius:12px;font-size:13px;font-weight:600;gap:6px}
 #freeboardView .fb-selbar button:hover,#freeboardView .fb-notebar button:hover{background:#ffffff1f}
 #freeboardView .fb-selbar svg,#freeboardView .fb-notebar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -150,6 +152,10 @@
     check: '<path d="M20 6 9 17l-5-5"/>',
     dup: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>',
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    pic: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+    pdf: '<path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/>',
+    flip: '<path d="M12 3v18"/><path d="M8 7 3 12l5 5V7Z"/><path d="M16 7l5 5-5 5V7Z"/>',
+    turn: '<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>',
     bigger: '<path d="M4 18 9 6l5 12M5.7 14h6.6"/><path d="M17 9V5m-2 2h4"/>', smaller: '<path d="M4 18 9 6l5 12M5.7 14h6.6"/><path d="M15 7h4"/>'
   };
   const ic = (k, extra) => '<svg viewBox="0 0 24 24" aria-hidden="true"' + (extra || '') + '>' + I[k] + '</svg>';
@@ -162,12 +168,14 @@
       '<input class="fb-name fb-ed" id="fbName" aria-label="Board name" maxlength="80" autocomplete="off" spellcheck="false">' +
       '<span class="fb-saved fb-ed" id="fbSaved" aria-live="polite"></span>' +
       '<span class="fb-gap"></span>' +
+      '<button type="button" class="fb-b fb-ed fb-tb" id="fbPic" title="Add a picture (you can also paste or drop one)">' + ic('pic') + '<span>Photo</span></button><input type="file" id="fbPicIn" accept="image/*" multiple hidden>' +
+      '<button type="button" class="fb-b fb-ed fb-tb" id="fbExport" title="Export the board as a PDF">' + ic('pdf') + '<span>Export</span></button>' +
       '<button type="button" class="fb-b fb-primary fb-li" id="fbNewTop">' + ic('plus') + '<span>New board</span></button>' +
       '<span id="fbSwitchSlot"></span>' +
     '</div>' +
     '<div class="fb-list fb-li"><h2>Free Board</h2><p class="fb-sub">Endless boards for sketches, shapes, symbols and text. They sync with your library.</p><div class="fb-grid" id="fbGrid"></div></div>' +
     '<div class="fb-stage fb-ed" id="fbStage" data-cur="pen">' +
-      '<canvas class="fb-c fb-hl"></canvas><canvas class="fb-c fb-ink"></canvas><div class="fb-world" id="fbWorld"></div><canvas class="fb-c fb-live"></canvas>' +
+      '<canvas class="fb-c fb-img"></canvas><canvas class="fb-c fb-hl"></canvas><canvas class="fb-c fb-ink"></canvas><div class="fb-world" id="fbWorld"></div><canvas class="fb-c fb-live"></canvas>' +
       '<div class="fb-empty" id="fbEmpty"><b>An endless board</b>Write, draw shapes, place symbols or type anywhere.<br>Drag with two fingers, the wheel or the hand to move around.</div>' +
       '<canvas class="fb-mini fb-ui" id="fbMini" width="400" height="260" title="Minimap: tap or drag to move the view"></canvas>' +
       '<div class="fb-zoom fb-ui" role="group" aria-label="Zoom">' +
@@ -176,7 +184,7 @@
         '<button type="button" id="fbZIn" title="Zoom in (Ctrl + +)">' + ic('plus') + '</button>' +
         '<button type="button" class="fb-fit" id="fbZFit" title="Show everything (Ctrl + 0)">' + ic('fit') + '</button>' +
       '</div>' +
-      '<div class="fb-selbar fb-ui" id="fbSelbar" hidden><button type="button" data-sa="dup" title="Duplicate (Ctrl + D)">' + ic('dup') + 'Duplicate</button><button type="button" data-sa="del" title="Delete">' + ic('trash') + 'Delete</button></div>' +
+      '<div class="fb-selbar fb-ui" id="fbSelbar" hidden><button type="button" data-sa="turn" class="fb-sa-t" title="Turn 90°">' + ic('turn') + '</button><button type="button" data-sa="flip" class="fb-sa-t" title="Flip left-right">' + ic('flip') + '</button><button type="button" data-sa="dup" title="Duplicate (Ctrl + D)">' + ic('dup') + 'Duplicate</button><button type="button" data-sa="del" title="Delete">' + ic('trash') + 'Delete</button></div>' +
       '<div class="fb-notebar fb-ui" id="fbNotebar" hidden><button type="button" data-na="smaller" title="Smaller text">' + ic('smaller') + '</button><button type="button" data-na="bigger" title="Bigger text">' + ic('bigger') + '</button><button type="button" data-na="bold" title="Bold (Ctrl + B)"><b style="font-size:15px">B</b></button><button type="button" data-na="del" title="Delete text box">' + ic('trash') + '</button></div>' +
       '<div class="fb-pop fb-wpop fb-ui" id="fbWPop" hidden><span id="fbWLabel">Thickness</span><input type="range" id="fbW" aria-label="Thickness"><span id="fbWVal"></span></div>' +
       '<div class="fb-pop fb-panel fb-ui" id="fbShapePanel" hidden role="dialog" aria-label="Shapes"><div class="fb-ph"><span>Shapes</span><button type="button" data-close="1" aria-label="Close shapes">' + ic('x') + '</button></div><div class="fb-pb" id="fbShBody"></div></div>' +
@@ -185,7 +193,7 @@
     '</div>';
   const $ = s => view.querySelector(s);
   const stage = $('#fbStage'), worldEl = $('#fbWorld'), tools = $('#fbTools');
-  const cvHl = stage.querySelector('.fb-hl'), cvInk = stage.querySelector('.fb-ink'), cvLive = stage.querySelector('.fb-live'), mini = $('#fbMini');
+  const cvImg = stage.querySelector('.fb-img'), cImg = cvImg.getContext('2d'), cvHl = stage.querySelector('.fb-hl'), cvInk = stage.querySelector('.fb-ink'), cvLive = stage.querySelector('.fb-live'), mini = $('#fbMini');
   const cHl = cvHl.getContext('2d'), cInk = cvInk.getContext('2d');
   let cLive = null; try { cLive = cvLive.getContext('2d', { desynchronized: true }); } catch (e) {} if (!cLive) cLive = cvLive.getContext('2d');   // lower latency for the pen where the browser offers it
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -215,9 +223,32 @@
   /* geometry caches: a stroke never changes once it is on the board (a move or a resize puts a copy in its place) */
   const BB = new WeakMap(), PATH = new WeakMap();
   const forget = st => { BB.delete(st); PATH.delete(st); };
+  /* pictures (k 'img', kept in IndexedDB as in Annotation) turn and flip like shapes */
+  const canTurn = st => st.t === 'shape' && st.bw !== undefined && st.k !== 'sym' && st.k !== 'note' && (st.k === 'img' || rotatable(st));
+  function picCorners(st){
+    const th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, hw = st.bw / 2, hh = st.bh / 2;
+    return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([lx, ly]) => [cx + lx * c - ly * sn, cy + lx * sn + ly * c]);
+  }
+  function picHit(st, x, y, tol){
+    const th = -(st.rot || 0) * Math.PI / 180, dx = x - (st.x + st.bw / 2), dy = y - (st.y + st.bh / 2), lx = dx * Math.cos(th) - dy * Math.sin(th), ly = dx * Math.sin(th) + dy * Math.cos(th);
+    return Math.abs(lx) <= st.bw / 2 + tol && Math.abs(ly) <= st.bh / 2 + tol;
+  }
+  const hitItem = (st, x, y, tol) => st.k === 'img' ? picHit(st, x, y, tol) : strokeHit(st, x, y, tol);
+  const watched = new WeakSet();
+  function drawPic(ctx, st){
+    const im = ensureImg(st.img);
+    if (!watched.has(im)){ watched.add(im); if (im._p) im._p.then(ok => { if (ok){ redraw(); paintMini(); } }); }
+    ctx.save(); ctx.translate(st.x + st.bw / 2, st.y + st.bh / 2); if (st.rot) ctx.rotate(st.rot * Math.PI / 180); ctx.scale(st.fx ? -1 : 1, st.fy ? -1 : 1);
+    if (im._ok) ctx.drawImage(im, -st.bw / 2, -st.bh / 2, st.bw, st.bh);
+    else { ctx.fillStyle = '#252b3914'; ctx.fillRect(-st.bw / 2, -st.bh / 2, st.bw, st.bh); }
+    ctx.restore();
+  }
   function bb(st){
     let b = BB.get(st); if (b) return b;
-    const r = bboxOf(st), pad = (st.sw || 2) / 2 + 1;
+    let r;
+    if (st.k === 'img'){ const q = picCorners(st), xs = q.map(p => p[0]), ys = q.map(p => p[1]); r = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
+    else r = bboxOf(st);
+    const pad = (st.sw || 2) / 2 + 1;
     b = { x: r.x - pad, y: r.y - pad, w: r.w + 2 * pad, h: r.h + 2 * pad }; BB.set(st, b); return b;
   }
   function noteBox(n){
@@ -248,7 +279,7 @@
       if (st.pts.length === 3){ ctx.beginPath(); ctx.arc(st.pts[0], st.pts[1], w / 2, 0, 7); ctx.fill(); return; }
       ctx.lineWidth = w; ctx.stroke(strokePath(st)); return;
     }
-    if (st.k === 'img') return;
+    if (st.k === 'img'){ drawPic(ctx, st); return; }
     ctx.save(); try { drawStroke(ctx, st, 1); } catch (e) {} ctx.restore();
   }
   function setT(ctx, z, x, y){ ctx.setTransform(dpr * z, 0, 0, dpr * z, dpr * x, dpr * y); }
@@ -258,11 +289,11 @@
   function paint(){
     rq = 0; if (!S.open || !W) return;
     const { x, y, z } = S.V;
-    clear(cHl); clear(cInk); setT(cHl, z, x, y); setT(cInk, z, x, y);
+    clear(cImg); clear(cHl); clear(cInk); setT(cImg, z, x, y); setT(cHl, z, x, y); setT(cInk, z, x, y);
     const vx = -x / z, vy = -y / z, vw = W / z, vh = H / z;
     for (const st of S.ink){
       const b = bb(st); if (b.x > vx + vw || b.y > vy + vh || b.x + b.w < vx || b.y + b.h < vy) continue;
-      drawItem(st.t === 'hl' ? cHl : cInk, st, z);
+      drawItem(st.k === 'img' ? cImg : st.t === 'hl' ? cHl : cInk, st, z);
     }
     worldEl.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')';
     worldEl.style.setProperty('--z', z);
@@ -315,6 +346,7 @@
       });
       if (!(g && (g.kind === 'move' || g.kind === 'resize'))){
         selbar.hidden = false;
+        { const t = selected().some(it => it.kind === 'ink' && canTurn(it.o)); selbar.querySelectorAll('.fb-sa-t').forEach(b => b.hidden = !t); }
         const ys = hs.map(h => h.y), hi = Math.min(ay - 4, ...ys), lo = Math.max(ay + bh + 4, ...ys);
         const bwS = selbar.offsetWidth || 190, top = hi - 14 - (selbar.offsetHeight || 42);
         selbar.style.left = Math.max(8, Math.min(W - bwS - 8, ax + bw / 2 - bwS / 2)) + 'px';
@@ -401,7 +433,7 @@
     const r = stage.getBoundingClientRect(); if (!r.width) return;
     const ow = W, oh = H; W = r.width; H = r.height; R = r; dpr = Math.min(window.devicePixelRatio || 1, 3);
     const px = Math.round(W * dpr), py = Math.round(H * dpr);
-    [cvHl, cvInk, cvLive].forEach(c => { if (c.width !== px || c.height !== py){ c.width = px; c.height = py; } });
+    [cvImg, cvHl, cvInk, cvLive].forEach(c => { if (c.width !== px || c.height !== py){ c.width = px; c.height = py; } });
     if (ow && oh && (ow !== W || oh !== H)){ S.V.x += (W - ow) / 2; S.V.y += (H - oh) / 2; }   // the centre stays the centre
     layoutBars(); redraw();
   }
@@ -528,7 +560,7 @@
   /* ---------- selection ---------- */
   function selBox(){ if (!S.sel.length) return null; return union(S.sel.map(itemBox)); }
   /* one shape on its own can be turned (st.rot, degrees) like in Annotation: its frame turns with it */
-  function oneTurn(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && rotatable(S.ink[i]) ? S.ink[i] : null; }
+  function oneTurn(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && canTurn(S.ink[i]) ? S.ink[i] : null; }
   function frame(st){
     const z = S.V.z, pad = 4 / z, th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, hw = st.bw / 2 + pad, hh = st.bh / 2 + pad;
     const W = (lx, ly) => toScreen(cx + lx * c - ly * sn, cy + lx * sn + ly * c);
@@ -557,7 +589,7 @@
   function hitTop(x, y){
     const tol = 6 / S.V.z;
     for (let i = S.notes.length - 1; i >= 0; i--){ const r = noteBox(S.notes[i]); if (x >= r.x - tol && x <= r.x + r.w + tol && y >= r.y - tol && y <= r.y + r.h + tol) return S.notes[i].id; }
-    for (let i = S.ink.length - 1; i >= 0; i--){ const st = S.ink[i], b = bb(st); if (x < b.x - tol || x > b.x + b.w + tol || y < b.y - tol || y > b.y + b.h + tol) continue; if (strokeHit(st, x, y, tol)) return st.id; }
+    for (let i = S.ink.length - 1; i >= 0; i--){ const st = S.ink[i], b = bb(st); if (x < b.x - tol || x > b.x + b.w + tol || y < b.y - tol || y > b.y + b.h + tol) continue; if (hitItem(st, x, y, tol)) return st.id; }
     return null;
   }
   function selected(){ return S.sel.map(id => { const i = findIdx(S.ink, id); if (i >= 0) return { kind: 'ink', i, o: S.ink[i] }; const j = findIdx(S.notes, id); return j >= 0 ? { kind: 'note', i: j, o: S.notes[j] } : null; }).filter(Boolean); }
@@ -581,7 +613,7 @@
     items.forEach(it => { const c = Object.assign({}, it.o, { c: color }); (it.kind === 'ink' ? S.ink : S.notes)[it.i] = c; });
     renderNotes(); changed(); return true;
   }
-  $('#fbSelbar').addEventListener('click', e => { const b = e.target.closest('[data-sa]'); if (!b) return; if (b.dataset.sa === 'del') deleteSel(); else duplicateSel(); });
+  $('#fbSelbar').addEventListener('click', e => { const b = e.target.closest('[data-sa]'); if (!b) return; const a = b.dataset.sa; if (a === 'del') deleteSel(); else if (a === 'turn') turnSel(90); else if (a === 'flip') turnSel(0, 'x'); else duplicateSel(); });
 
   /* ---------- pointer input ---------- */
   let G = null, lastPenAt = 0, spaceDown = false;
@@ -739,13 +771,14 @@
     const th = (o0.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), sx = (g.h === 'ne' || g.h === 'se') ? 1 : -1, sy = (g.h === 'sw' || g.h === 'se') ? 1 : -1;
     const ow = [cx + (-sx * o0.bw / 2) * c - (-sy * o0.bh / 2) * sn, cy + (-sx * o0.bw / 2) * sn + (-sy * o0.bh / 2) * c];   // the corner that stays put
     const dx = x - ow[0], dy = y - ow[1], lx = dx * c + dy * sn, ly = -dx * sn + dy * c, m = 4 / S.V.z;
-    const nw = Math.max(m, sx * lx), nh = Math.max(m, sy * ly);
+    let nw = Math.max(m, sx * lx), nh = Math.max(m, sy * ly);
+    if (o0.k === 'img'){ const f = Math.max(nw / o0.bw, nh / o0.bh); nw = o0.bw * f; nh = o0.bh * f; }   // a picture keeps its proportions
     const ncx = ow[0] + (sx * nw / 2) * c - (sy * nh / 2) * sn, ncy = ow[1] + (sx * nw / 2) * sn + (sy * nh / 2) * c;
     it.cur.bw = r1(nw); it.cur.bh = r1(nh); it.cur.x = r1(ncx - nw / 2); it.cur.y = r1(ncy - nh / 2); forget(it.cur);
   }
   /* the buttons in the Shapes panel: turn by a step, back to 0, or flip */
   function turnSel(d, flip){
-    const items = selected().filter(it => it.kind === 'ink' && rotatable(it.o)); if (!items.length){ toast(flip ? 'Select a shape to flip it.' : 'Select a shape to turn it.'); return; }
+    const items = selected().filter(it => it.kind === 'ink' && canTurn(it.o)); if (!items.length){ toast(flip ? 'Select a shape or a picture to flip it.' : 'Select a shape or a picture to turn it.'); return; }
     pushUndo(); S.ink = S.ink.slice();
     items.forEach(it => { const c = Object.assign({}, it.o);
       if (flip){ const k = flip === 'x' ? 'fx' : 'fy'; if (c[k]) delete c[k]; else c[k] = true; }
@@ -781,7 +814,7 @@
     let hit = false; const out = [];
     for (const st of S.ink){
       const b = bb(st);
-      if (b.x > bx1 || b.y > by1 || b.x + b.w < bx0 || b.y + b.h < by0 || !cs.some(c => strokeHit(st, c[0], c[1], r))){ out.push(st); continue; }
+      if (st.k === 'img' || b.x > bx1 || b.y > by1 || b.x + b.w < bx0 || b.y + b.h < by0 || !cs.some(c => strokeHit(st, c[0], c[1], r))){ out.push(st); continue; }
       hit = true; if (st.k !== 'sym' && st.k !== 'img') erasePieces(st, cs, r).forEach(pc => out.push(pc));   // a symbol goes whole
     }
     if (!hit) return;
@@ -1017,6 +1050,99 @@
   }, true));
   view.querySelectorAll('.fb-ui').forEach(el => el.addEventListener('click', e => { if (performance.now() - (+el.dataset.block || 0) < 600){ e.stopPropagation(); e.preventDefault(); } }, true));
 
+  /* ---------- pictures: the Photo button, paste and drop (stored as in Annotation, so they sync to Drive) ---------- */
+  function fileImg(file){ return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
+  async function addPicture(file, at){
+    if (!S.open || !S.doc || !file || !/^image\//.test(file.type)) return;
+    let im; try { im = await fileImg(file); } catch (e) { toast('Could not read that picture.'); return; }
+    const sc = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    let type = 'image/jpeg', blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+    if (file.type === 'image/png'){ const pb = await new Promise(r => c.toBlob(r, 'image/png')); if (pb && pb.size < 450000){ blob = pb; type = 'image/png'; } }
+    if (!blob){ toast('Could not read that picture.'); return; }
+    const id = uid(); try { await DB.put('files', await blob.arrayBuffer(), 'img:' + id); } catch (e) { toast('Could not keep the picture on this device.'); return; }
+    if (!S.doc.imgs) S.doc.imgs = {};
+    S.doc.imgs[id] = { w: c.width, h: c.height, type };
+    const z = S.V.z, [cx, cy] = at || toWorld(R.left + W / 2, R.top + H / 2);
+    let w = Math.min(c.width / Math.min(2, dpr || 1), W * 0.5 / z), h = w * c.height / c.width;   // a screenshot comes in at its size on screen
+    if (h > H * 0.6 / z){ h = H * 0.6 / z; w = h * c.width / c.height; }
+    const st = { id: uid(), t: 'shape', k: 'img', img: id, c: '#000000', sw: 1, x: r1(cx - w / 2), y: r1(cy - h / 2), bw: r1(w), bh: r1(h) };
+    pushUndo(); S.ink = [st].concat(S.ink);   // pictures sit under the ink
+    finishEdit(); setTool('select'); S.sel = [st.id]; changed();
+  }
+  const isOpenHere = () => S.open && !view.classList.contains('hidden') && view.dataset.mode === 'board';
+  $('#fbPic').addEventListener('click', () => $('#fbPicIn').click());
+  $('#fbPicIn').addEventListener('change', e => { Array.from(e.target.files || []).forEach(f => addPicture(f)); e.target.value = ''; });
+  document.addEventListener('paste', e => {
+    if (!isOpenHere()) return;
+    const items = Array.from((e.clipboardData && e.clipboardData.items) || []).filter(i => i.kind === 'file' && i.type.indexOf('image/') === 0);
+    if (!items.length) return;
+    e.preventDefault(); e.stopImmediatePropagation(); items.forEach(i => addPicture(i.getAsFile()));
+  }, true);
+  stage.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+  stage.addEventListener('drop', e => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); R = stage.getBoundingClientRect();
+    const at = toWorld(e.clientX, e.clientY); Array.from(e.dataTransfer.files).forEach((f, i) => addPicture(f, [at[0] + i * 30 / S.V.z, at[1] + i * 30 / S.V.z]));
+  });
+
+  /* ---------- export: the whole board on one PDF page, at print sharpness ---------- */
+  async function exportPdf(){
+    if (!S.open) return;
+    finishEdit(); S.sel = []; redraw();
+    const box = contentBox(); if (!box){ toast('The board is empty: there is nothing to export yet.'); return; }
+    if (typeof PDFLib === 'undefined'){ toast('Export needs the PDF tools, which could not load. Check the connection and try again.'); return; }
+    const btn = $('#fbExport'); btn.disabled = true;
+    try {
+      const pad = 36, bx = box.x - pad, by = box.y - pad, bw = box.w + pad * 2, bh = box.h + pad * 2;
+      const k = Math.max(0.5, Math.min(3, 9000 / Math.max(bw, bh))), cv = document.createElement('canvas');
+      cv.width = Math.round(bw * k); cv.height = Math.round(bh * k);
+      const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height);
+      await Promise.all(S.ink.filter(st => st.k === 'img').map(st => ensureImg(st.img)._p));
+      const T = () => c.setTransform(k, 0, 0, k, -bx * k, -by * k);
+      T(); S.ink.filter(st => st.k === 'img').forEach(st => drawItem(c, st, k));
+      // the highlighter goes on its own sheet so overlapping marks do not darken, then sits under the ink, as on the board
+      const hl = document.createElement('canvas'); hl.width = cv.width; hl.height = cv.height; const h = hl.getContext('2d'); h.setTransform(k, 0, 0, k, -bx * k, -by * k);
+      S.ink.filter(st => st.t === 'hl').forEach(st => drawItem(h, st, k));
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = .5; c.globalCompositeOperation = 'multiply'; c.drawImage(hl, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      T(); S.ink.filter(st => st.k !== 'img' && st.t !== 'hl').forEach(st => drawItem(c, st, k));
+      drawNotesInto(c);
+      const png = await new Promise(r => cv.toBlob(r, 'image/png')); if (!png) throw new Error('canvas');
+      const pdf = await PDFLib.PDFDocument.create(), im = await pdf.embedPng(await png.arrayBuffer());
+      let pw = bw * 0.75, ph = bh * 0.75; const f = Math.min(1, 14400 / Math.max(pw, ph)); pw *= f; ph *= f;   // 1 px = 0.75 pt; PDF pages stop at 200 inches
+      const page = pdf.addPage([pw, ph]); page.drawImage(im, { x: 0, y: 0, width: pw, height: ph });
+      pdf.setTitle(S.doc.name || 'Board'); pdf.setCreator('Note Hub — Free Board');
+      const bytes = await pdf.save(), url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
+      a.href = url; a.download = (S.doc.name || 'Board').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast('PDF ready: "' + a.download + '"');
+    } catch (e) { toast('Could not export the board.'); }
+    finally { btn.disabled = false; }
+  }
+  /* text boxes: each word is drawn where the browser laid it out, so the PDF wraps exactly like the board */
+  function drawNotesInto(c){
+    R = stage.getBoundingClientRect(); const z = S.V.z;
+    worldEl.querySelectorAll('.fb-note').forEach(el => {
+      const n = S.notes[findIdx(S.notes, el.dataset.id)]; if (!n) return;
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let node;
+      while ((node = tw.nextNode())){
+        const cs = getComputedStyle(node.parentElement), font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + n.fs + 'px ' + cs.fontFamily;
+        c.font = font; c.fillStyle = cs.color; c.textBaseline = 'alphabetic';
+        const asc = c.measureText('Hg').fontBoundingBoxAscent || n.fs * 0.93, txt = node.nodeValue, re = /\S+/g; let m;
+        while ((m = re.exec(txt))){
+          const rg = document.createRange(); rg.setStart(node, m.index); rg.setEnd(node, m.index + m[0].length);
+          const rs = rg.getClientRects(); if (!rs.length) continue;
+          if (rs.length === 1){ const [wx, wy] = toWorld(rs[0].left, rs[0].top); c.fillText(m[0], wx, wy + asc); continue; }
+          for (let i = 0; i < m[0].length; i++){   // a long word broken over lines: letter by letter
+            const r2 = document.createRange(); r2.setStart(node, m.index + i); r2.setEnd(node, m.index + i + 1); const q = r2.getClientRects()[0]; if (!q) continue;
+            const [wx, wy] = toWorld(q.left, q.top); c.fillText(m[0][i], wx, wy + asc);
+          }
+        }
+      }
+    });
+  }
+  $('#fbExport').addEventListener('click', exportPdf);
+
   /* ---------- the list of boards ---------- */
   const boards = () => (typeof docs !== 'undefined' ? docs : []).filter(d => d.kind === 'board' && !d.deletedAt).sort((a, b) => (b.lastOpenedAt || b.updatedAt || 0) - (a.lastOpenedAt || a.updatedAt || 0));
   function ago(t){ if (!t) return ''; const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); }
@@ -1095,7 +1221,7 @@
     finishEdit(); if (G) finishGesture(G, true); hidePops();
     const nm = ($('#fbName').value || '').trim(); if (nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; }
     await saveNow();
-    S.doc = null; S.open = false; S.ink = []; S.notes = []; renderNotes(); clear(cHl); clear(cInk); clear(cLive);
+    S.doc = null; S.open = false; S.ink = []; S.notes = []; renderNotes(); clear(cImg); clear(cHl); clear(cInk); clear(cLive);
   }
   async function showList(){ await leaveBoard(); lastBoard = null; try { localStorage.removeItem('nt-fb-last'); } catch (e) {} setMode('list'); renderList(); }
   $('#fbBack').addEventListener('click', showList);
@@ -1107,6 +1233,7 @@
     if (!S.open || !S.doc || typeof docs === 'undefined') return;
     const cur = docs.find(x => x.id === S.doc.id);
     if (!cur || cur.deletedAt){ showList(); return; }
+    if (S.ink.some(st => st.k === 'img' && !IMGS[st.img])) redraw();   // a picture that has just come down from Drive
     if (cur !== S.doc){ S.doc = cur; }
     const ink1 = (cur.ink && cur.ink[1]) || null, notes = cur.notes || null;
     if ((ink1 !== S.inkRef || notes !== S.notesRef) && !S.dirty && !G && !S.editing && !saveT){ loadFrom(cur); if (cur.name && document.activeElement !== $('#fbName')) $('#fbName').value = cur.name; }

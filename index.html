@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-swipe-v82" />
+    <meta name="app-build" content="2026-12-28-photos-v83" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -918,6 +918,28 @@
       #inkBar .size-val{color:#252b39;}
       @media (max-width:600px){ #inkBar .ink-range{width:64px;} #inkBar .size-val{min-width:26px;} }
       @media (prefers-reduced-motion: reduce){ :is(#inkBar,#inkStylePop) .swatch{transition:none;} }
+      /* the text toolbar wears the same Satin glass as the drawing toolbar */
+      #formatBar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:0 0 0 1px #252b3914,0 10px 28px -10px #101d4155;isolation:isolate;border-radius:50px;padding:5px;gap:0;color:#252b39;overflow:visible;}
+      #formatBar.ink-wrapped{border-radius:28px;}
+      #formatBar:not(.vert){flex-wrap:wrap;justify-content:center;row-gap:2px;max-width:calc(100vw - 16px);}
+      #formatBar.vert{border-radius:30px;padding:6px 5px;}
+      #formatBar .fmt-btn{min-width:44px;height:44px;padding:0 8px;border:0;border-radius:24px;color:#252b39;transition:background .2s;}
+      #formatBar .fmt-btn:hover{background:#ffffff66;}
+      #formatBar .fmt-btn.active{background:#252b39;color:#fff;box-shadow:inset 0 -2px 3px #0005,inset 0 1px 1px #fff4;}
+      #formatBar .fmt-btn svg{width:20px;height:20px;}
+      #formatBar .gram-btn{min-width:44px;padding:0 10px;background:#252b3910;color:#252b39;}
+      #formatBar .gram-btn.active{background:#1f9d55;color:#fff;box-shadow:inset 0 -2px 3px #0004,inset 0 1px 1px #fff4;}
+      #formatBar .bar-sep{width:1px;height:26px;background:#252b3922;margin:0 4px;}
+      #formatBar.vert .bar-sep{width:26px;height:1px;margin:4px 0;}
+      #formatBar.vert .fmt-btn{min-width:0;width:40px;height:40px;padding:0;}
+      #formatBar .size-val{color:#252b39;}
+      :is(#formatBar,#barColorPop) .swatches{gap:0;}
+      :is(#formatBar,#barColorPop) .swatch{width:26px;height:26px;margin:0 7px;border:0;border-radius:50%;position:relative;box-shadow:inset 0 -2px 3px #0003,inset 0 1px 1px #fff;transition:scale .32s cubic-bezier(.3,1.6,.4,1);}
+      :is(#formatBar,#barColorPop) .swatch.active{scale:1.26;box-shadow:inset 0 -2px 3px #0003,inset 0 1px 1px #fff;}
+      :is(#formatBar,#barColorPop) .swatch.active::after{content:'';position:absolute;inset:0;background:center/15px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");filter:drop-shadow(0 0 1px #0008);}
+      :is(#formatBar,#barColorPop) .swatch.add{background:conic-gradient(#fe423c,#ffb000,#3ccf5a,#28b8ff,#364bfe,#b04cff,#fe423c);}
+      :is(#formatBar,#barColorPop) .swatch.add svg{display:none;}
+      @media (prefers-reduced-motion: reduce){ :is(#formatBar,#barColorPop) .swatch{transition:none;} }
       /* Home */
       .hero{position:relative;border-radius:28px;overflow:hidden;min-height:300px;background:#241b14;color:#fff;isolation:isolate;}
       .hero-mosaic{position:absolute;inset:-14% -6%;display:grid;grid-template-columns:repeat(8,1fr);gap:12px;transform:rotate(-5deg);opacity:.6;z-index:-2;}
@@ -1201,7 +1223,7 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard.js?v=2026-12-28-swipe-v82"></script>
+    <script defer src="freeboard.js?v=2026-12-28-photos-v83"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -8052,7 +8074,7 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
     { k: 'hub', print: 0, accent: '#ffb08a', glow: '#ff845c77', text: 'Your PDF library: read, annotate and write on pages.' },
     { k: 'notebooks', print: 2, accent: '#9fe7bf', glow: '#7ee0b077', text: 'Sections and pages for typed and handwritten notes.' },
     { k: 'mindmap', print: 1, accent: '#ceb4ff', glow: '#ceb4ff88', text: 'Lay out ideas, topics and lesson plans visually.' },
-    { k: 'freeboard', print: 3, accent: '#a9b6ff', glow: '#8b9bff88', text: 'An endless board for sketches, shapes, symbols and text.' }
+    { k: 'freeboard', print: 3, accent: '#f39be6', glow: '#d65fd988', text: 'An endless board for sketches, shapes, symbols and text.' }
   ];
   const N = WS.length, STEP = 360 / N;
   const SW = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
@@ -8071,9 +8093,11 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
   scene.innerHTML = Array.from({ length: 9 }, (_, i) => `<path d="M-50 ${150 + i * 18} C 125 ${45 - i * 9} 420 ${520 - i * 15} 660 ${138 + i * 12}"/>`).join('') +
     '<path class="signal" d="M-50 168 C125 36 420 505 660 150 M-50 240 C125 0 420 445 660 198"/>';
   const space = document.getElementById('nlSpace'), cap = document.getElementById('nlCap'), openBtn = document.getElementById('nlOpen'), gal = launch.querySelector('.fg-floatinggallery');
-  space.innerHTML = WS.map((w, i) => `<button type="button" class="nl-${w.k}" data-i="${i}" aria-label="${NAME[w.k]}: ${w.text}"><span class="print" data-print="${w.print}" aria-hidden="true"><i></i><i></i><i></i><span class="fg-ic">${svg(w.k)}</span></span></button>`).join('');
+  // each workspace's own picture (img/ws-*.webp) fills its print
+  const pic = w => 'background:#1b1530 url(img/ws-' + w.k + '.webp?v=1) center/cover no-repeat';
+  space.innerHTML = WS.map((w, i) => `<button type="button" class="nl-${w.k}" data-i="${i}" aria-label="${NAME[w.k]}: ${w.text}"><span class="print" data-print="${w.print}" style="${pic(w)}" aria-hidden="true"><span class="fg-ic">${svg(w.k)}</span></span></button>`).join('');
   const cards = [...space.children];
-  document.getElementById('nlStack').innerHTML = WS.map(w => `<button type="button" role="listitem" class="nl-${w.k}" data-go="${w.k}" style="--a:${w.accent}"><span class="print" data-print="${w.print}" aria-hidden="true"><i></i><i></i><i></i><span class="fg-ic">${svg(w.k)}</span></span><span class="st-t"><strong>${NAME[w.k]}</strong><span>${w.text}</span></span><span class="st-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>`).join('');
+  document.getElementById('nlStack').innerHTML = WS.map(w => `<button type="button" role="listitem" class="nl-${w.k}" data-go="${w.k}" style="--a:${w.accent}"><span class="print" data-print="${w.print}" style="${pic(w)}" aria-hidden="true"><span class="fg-ic">${svg(w.k)}</span></span><span class="st-t"><strong>${NAME[w.k]}</strong><span>${w.text}</span></span><span class="st-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>`).join('');
   document.getElementById('nlStack').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
   let turn = 0;
   const idx = () => ((turn % N) + N) % N;
@@ -8209,8 +8233,8 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
   }
   optic(openBtn, { tint: '#ffffff1f', blur: 5 });
   window.ntOptic = optic;   // Free Board's toolbar is the same glass
-  { const ib = document.getElementById('inkBar');   // so is Annotation's drawing toolbar
-    if (ib){ optic(ib, { tint: '#fff9', blur: 4, power: 32 }); new ResizeObserver(() => ib.classList.toggle('ink-wrapped', !ib.classList.contains('vert') && ib.offsetHeight > 64)).observe(ib); } }
+  ['inkBar', 'formatBar'].forEach(id => { const ib = document.getElementById(id);   // so are Annotation's drawing and text toolbars
+    if (ib){ optic(ib, { tint: '#fff9', blur: 4, power: 32 }); new ResizeObserver(() => ib.classList.toggle('ink-wrapped', !ib.classList.contains('vert') && ib.offsetHeight > 64)).observe(ib); } });
 
   const current = () => typeof libView === 'undefined' ? 'hub' : libView === 'notehouse' ? 'notebooks' : libView === 'mindmap' ? 'mindmap' : libView === 'freeboard' ? 'freeboard' : 'hub';
   function go(k){
