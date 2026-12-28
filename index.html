@@ -9,7 +9,10 @@
       _ss.setItem('nt-win', '1'); window.__ntLaunch = _launch;
       if (_launch && /[?&]tab=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);   // an app installed from a ?tab= address still starts at the chooser
       if (!_valid) document.documentElement.classList.add('locked'); else if (_launch) document.documentElement.classList.add('locked', 'verifying');
-    } catch (e) { document.documentElement.classList.add('locked'); }</script>
+    } catch (e) { document.documentElement.classList.add('locked'); }
+    /* one side of Split screen (split.html): ?pane=1 or 2, with ?doc= for the file or board to open */
+    try { var _q = new URLSearchParams(location.search); window.__ntPane = +_q.get('pane') || 0; if (window.__ntPane) document.documentElement.classList.add('nt-pane');
+      if (_q.get('tab') === 'freeboard' && _q.get('doc')) localStorage.setItem('nt-fb-last', _q.get('doc')); } catch (e) { window.__ntPane = 0; }</script>
     <link rel="manifest" href="manifest.webmanifest?v=3" />
     <style>html:not(.lk-ready) .lk-dock,html:not(.lk-ready) .lk-explore{opacity:.55;pointer-events:none;cursor:progress}</style>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -24,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Nunito:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Patrick+Hand&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@400;600;700&family=Quicksand:wght@400;600;700&family=Raleway:wght@400;600;700&family=Work+Sans:wght@400;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,600;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Oswald:wght@400;600&family=Itim&family=Dancing+Script:wght@500;700&family=Caveat:wght@500;700&family=Kalam:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet" />
-    <meta name="app-build" content="2026-12-28-geoann-v99" />
+    <meta name="app-build" content="2026-12-28-split-v100" />
     <script>
       (function () {
         var buildMeta = document.querySelector('meta[name="app-build"]');
@@ -1273,10 +1276,10 @@
     </div>
     <!-- Free Board: the endless board (freeboard.js builds it) -->
     <div id="freeboardView" class="hidden" aria-label="Free Board" data-mode="list"></div>
-    <script defer src="freeboard-geo.js?v=2026-12-28-geoann-v99"></script>
-    <script defer src="freeboard-measure.js?v=2026-12-28-geoann-v99"></script>
-    <script defer src="geo-ui.js?v=2026-12-28-geoann-v99"></script>
-    <script defer src="freeboard.js?v=2026-12-28-geoann-v99"></script>
+    <script defer src="freeboard-geo.js?v=2026-12-28-split-v100"></script>
+    <script defer src="freeboard-measure.js?v=2026-12-28-split-v100"></script>
+    <script defer src="geo-ui.js?v=2026-12-28-split-v100"></script>
+    <script defer src="freeboard.js?v=2026-12-28-split-v100"></script>
     <div id="notehouseView" class="hidden" aria-label="Notehouse">
       <div id="notehouseHost"></div>
       <template id="notehouseTemplate"></template>amp;'),'g'))||[]).length;node.nodeValue=node.nodeValue.split(find).join(replace)}storeCurrent(false);toast(`Replaced ${count} occurrence(s)`)}
@@ -1837,9 +1840,25 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       _store(name, mode){ return DB.db.transaction(name, mode).objectStore(name); },
       getAll(name){ return new Promise((res, rej) => { const q = DB._store(name, 'readonly').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); },
       get(name, key){ return new Promise((res, rej) => { const q = DB._store(name, 'readonly').get(key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
-      put(name, val, key){ if (name === 'files' && typeof key === 'string' && key.slice(0, 4) !== 'img:') LOCAL.add(key); return new Promise((res, rej) => { const q = key === undefined ? DB._store(name, 'readwrite').put(val) : DB._store(name, 'readwrite').put(val, key); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); },
-      del(name, key){ return new Promise((res, rej) => { const q = DB._store(name, 'readwrite').delete(key); q.onsuccess = () => { if (name === 'files' && typeof key === 'string' && key.slice(0, 4) !== 'img:') LOCAL.delete(key); res(); }; q.onerror = () => rej(q.error); }); },
+      put(name, val, key){ if (name === 'files' && typeof key === 'string' && key.slice(0, 4) !== 'img:') LOCAL.add(key); return new Promise((res, rej) => { const q = key === undefined ? DB._store(name, 'readwrite').put(val) : DB._store(name, 'readwrite').put(val, key); q.onsuccess = () => { if ((name === 'docs' || name === 'folders') && val) ntBus(name, val.id, 'put'); res(); }; q.onerror = () => rej(q.error); }); },
+      del(name, key){ return new Promise((res, rej) => { const q = DB._store(name, 'readwrite').delete(key); q.onsuccess = () => { if (name === 'docs' || name === 'folders') ntBus(name, key, 'del'); if (name === 'files' && typeof key === 'string' && key.slice(0, 4) !== 'img:') LOCAL.delete(key); res(); }; q.onerror = () => rej(q.error); }); },
       keys(name){ return new Promise((res, rej) => { const q = DB._store(name, 'readonly').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); }
+    };
+    /* Split screen: the two sides are two copies of the app on one library. What one side saves, the other reads
+       (a file or board open there, with an unsaved edit, keeps its own copy). Only the left side syncs with Google Drive. */
+    const NT_BUS = window.__ntPane && 'BroadcastChannel' in window ? new BroadcastChannel('nt-split-lib') : null;
+    function ntBus(store, id, op){ if (NT_BUS && id) try { NT_BUS.postMessage({ store, id, op }); } catch (e) {} }
+    let busT = 0;
+    if (NT_BUS) NT_BUS.onmessage = async e => {
+      const m = e.data || {}; if (!m.id || typeof appReady === 'undefined' || !appReady) return;
+      const list = m.store === 'docs' ? docs : m.store === 'folders' ? folders : null; if (!list) return;
+      const fresh = m.op === 'del' ? null : await DB.get(m.store, m.id), i = list.findIndex(d => d.id === m.id);   // looked up after the read: two messages can come at once
+      if (m.store === 'docs' && currentReader && currentReader.id === m.id){   // open here: take the other side's version unless there is an edit to save
+        if (fresh && !docDirty && (typeof G === 'undefined' || !G)){ Object.assign(currentReader, fresh); for (let p = 1; p <= pageSizes.length; p++) renderNotesForPage(p); if (typeof redrawAllInk === 'function') redrawAllInk(); }
+        return;
+      }
+      if (!fresh){ if (i >= 0) list.splice(i, 1); } else if (i >= 0) list[i] = fresh; else list.push(fresh);
+      clearTimeout(busT); busT = setTimeout(() => { if (!currentReader) try { renderLibrary(); } catch (er) {} }, 300);
     };
     /* OneDrive-style files: which PDFs are on THIS device, and which this device always keeps */
     const dataSaverOn = () => { try { return localStorage.getItem('nt-saver') === '1'; } catch (e) { return false; } };
@@ -4108,7 +4127,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     let driveDeferred = false;
     function queueDriveSync(){
-      if (!driveLinked) return;
+      if (!driveLinked || window.__ntPane === 2) return;   // Split screen: the left side syncs for both
       if (currentReader || (window.fbBoardOpen && window.fbBoardOpen())){ driveDeferred = true; return; }   // a file or a board is open: sync when it is closed (or when you press Sync)
       clearTimeout(driveSyncTimer);
       driveSyncTimer = setTimeout(() => { driveSyncNow(false); }, 2500);
@@ -4642,7 +4661,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       syncProgress(1, total, total, 'Library saved');
     }
     async function driveSyncNow(manual, force){
-      if (driveSyncing || !appReady) return;
+      if (driveSyncing || !appReady || window.__ntPane === 2) return;
       if (!manual && !force && (currentReader || (window.fbBoardOpen && window.fbBoardOpen()))){ driveDeferred = true; return; }   // a sync replaces the library under an open board: it stalls the pencil and can reload the board
       if (!manual && typeof G !== 'undefined' && (G || performance.now() - lastInkAt < 3000)){ queueDriveSync(); return; }   // never while you are writing
       if (!driveLinked){ if (manual) await driveConnect(); return; }
@@ -4758,7 +4777,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
     }
     let lastPollAt = 0;
     async function drivePoll(){
-      if (!driveTokenValid() || driveSyncing || document.hidden || !driveFolderId) return;
+      if (window.__ntPane === 2 || !driveTokenValid() || driveSyncing || document.hidden || !driveFolderId) return;
       if (dataSaverOn() && Date.now() - lastPollAt < 120000) return;   // saving mobile data: check for changes every 2 minutes, not every 20 seconds
       lastPollAt = Date.now();
       if (editingId || dragCtx || createCtx || (typeof G !== 'undefined' && G)) return;
@@ -5831,6 +5850,7 @@ const previousRunMenuAction=runMenuAction;runMenuAction=function(action){if(acti
       }
       appReady = true;
       if (typeof driveLinked !== 'undefined' && driveLinked && driveTokenValid()) queueDriveSync();
+      try { const q = new URLSearchParams(location.search), id = q.get('doc'); if (id && (q.get('tab') || 'hub') === 'hub' && docs.some(d => d.id === id && !d.deletedAt)) openReader(id); } catch (e) {}   // ?doc=: Split screen opens the file you had open
     }
     whenUnlocked(initApp);
     </script>
@@ -8759,7 +8779,8 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
     const cur = current();
     menu.innerHTML = '<div class="ns-t">Switch to</div>' + WS.map(w => w.k).map(k =>
       `<button type="button" role="menuitemradio" aria-checked="${k === cur}" class="nl-${k}${k === cur ? ' cur' : ''}" data-go="${k}"><span class="ns-ic">${svg(k)}</span>${NAME[k]}<svg class="ns-ck" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`).join('') +
-      '<hr><button type="button" class="ns-all" data-all="1">All workspaces…</button>';
+      '<hr>' + (window.__ntPane ? '<button type="button" class="ns-all" data-close-side="1">Close this side</button>' : '<button type="button" class="ns-all" data-split="1">Split screen…</button>') +
+      '<button type="button" class="ns-all" data-all="1">All workspaces…</button>';
     menu.hidden = false;
     const w = menu.offsetWidth, h = menu.offsetHeight;
     let x = rect ? rect.left : 12, y = rect ? rect.bottom + 6 : 56;
@@ -8770,8 +8791,38 @@ html.verifying .lk-verify{display:grid;place-items:center;position:absolute;inse
   }
   function hideMenu(){ menu.hidden = true; }
   window.ntOpenSwitch = openMenu;
+  /* Split screen (split.html): what this window shows, and keeping its work before it goes */
+  window.ntState = () => {
+    const ws = current(); let doc = '', title = '';
+    try {
+      const rv = document.getElementById('readerView');
+      if (ws === 'hub' && typeof currentReader !== 'undefined' && currentReader && rv && !rv.classList.contains('hidden')){ doc = currentReader.id; title = currentReader.name || ''; }
+      else if (ws === 'freeboard' && window.fbOpenDoc){ const d = window.fbOpenDoc(); if (d){ doc = d.id; title = d.name || 'Board'; } }
+    } catch (e) {}
+    return { ws, doc, title };
+  };
+  window.ntFlush = async () => {
+    try { if (typeof currentReader !== 'undefined' && currentReader && typeof docDirty !== 'undefined' && docDirty) await saveNow(); } catch (e) {}
+    try { if (window.freeboardFlush) await window.freeboardFlush(); } catch (e) {}
+    try { if (typeof flushLastPage === 'function') flushLastPage(); } catch (e) {}
+    await new Promise(r => setTimeout(r, 250));   // the notebooks and mind maps save as you type: give the last one a moment
+  };
+  async function splitWith(k){
+    hideMenu(); await window.ntFlush();
+    const s = window.ntState(), u = new URLSearchParams({ l: s.ws, r: k }); if (s.doc) u.set('ld', s.doc);
+    location.assign('split.html?' + u.toString());
+  }
   menu.addEventListener('click', e => {
     if (e.target.closest('[data-all]')){ showLauncher(); return; }
+    if (e.target.closest('[data-split]')){   // pick what goes beside this one
+      const cur = current();
+      menu.innerHTML = '<div class="ns-t">Beside ' + NAME[cur] + '</div>' + WS.map(w => w.k).map(k => `<button type="button" class="nl-${k}" data-side="${k}"><span class="ns-ic">${svg(k)}</span>${NAME[k]}</button>`).join('') +
+        '<hr><button type="button" class="ns-all" data-back="1">Back</button>';
+      const c = menu.querySelector('[data-side]'); if (c) c.focus({ preventScroll: true }); return;
+    }
+    if (e.target.closest('[data-back]')){ const r = menu.getBoundingClientRect(); openMenu({ left: r.left, top: r.top - 6, bottom: r.top - 6 }); return; }
+    const sd = e.target.closest('[data-side]'); if (sd){ splitWith(sd.dataset.side); return; }
+    if (e.target.closest('[data-close-side]')){ hideMenu(); try { parent.postMessage({ type: 'nt:split-close' }, location.origin); } catch (er) {} return; }
     const b = e.target.closest('[data-go]'); if (!b) return;
     if (b.dataset.go === current()){ hideMenu(); return; }
     go(b.dataset.go);

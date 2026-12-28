@@ -1475,6 +1475,8 @@
     if (typeof queueDriveSync === 'function') queueDriveSync();   // closing the board is the moment to sync, as for a file
   }
   window.fbBoardOpen = () => !!S.open;
+  window.fbOpenDoc = () => S.open ? S.doc : null;   // Split screen: what this side shows
+  window.freeboardFlush = () => S.dirty ? saveNow() : null;   // …and keeping it before the side closes
   async function showList(){ await leaveBoard(); lastBoard = null; try { localStorage.removeItem('nt-fb-last'); } catch (e) {} setMode('list'); renderList(); }
   $('#fbBack').addEventListener('click', showList);
   $('#fbName').addEventListener('change', () => { const nm = $('#fbName').value.trim(); if (S.doc && nm && nm !== S.doc.name){ S.doc.name = nm.slice(0, 80); S.dirty = true; saveNow(); } });
