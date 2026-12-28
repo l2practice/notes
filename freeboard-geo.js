@@ -6,7 +6,7 @@
               · refl · cen (centroid g, circumcentre o, orthocentre h, incentre i) · tanpt · cpt (x; y on axes) · p3 (x; y; z)
      lines    seg · line · ray · vec · perp · par · pbis · abis · tan · poly
      curves   circ (centre, point) · circ3 · incirc · ell (half hidden) · cone · cyl · sph · eq (an equation on axes)
-     marks    ang (arcs, right angle, value) · ticks on segments (tk) · dashed (d) · hidden helpers (h)
+     marks    ang (arcs, right angle, value) · ticks on segments (tk) · dashed (d) · helpers (h) · hidden by you (uh)
      axes     axes (Oxy, grid) · axes3 (Oxyz, oblique)
    It patches the Annotation stroke helpers (bboxOf, strokeHit, drawStroke, moveStroke, scaleStroke) for t === 'geo' only. */
 (() => {
@@ -76,6 +76,9 @@
     compile('(' + L + ')-(' + Rt + ')', ['x', 'y']); return { kind: 'eq', e: s };
   }
 
+  const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  // x^2 -> x², 2*x -> 2·x, a - b with a real minus sign: the way the textbook prints it
+  const pretty = e => String(e).replace(/\^\(?(-?\d+)\)?/g, (m, d) => d.split('').map(c => SUP[c] || c).join('')).replace(/\*/g, '·').replace(/(\S)\s*-\s*/g, '$1 − ').replace(/^-/, '−').replace(/\s*\+\s*/g, ' + ').replace(/\s*=\s*/g, ' = ').replace(/sqrt/g, '√');
   /* ================= vectors ================= */
   const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), mul = (a, k) => ({ x: a.x * k, y: a.y * k });
   const len = a => Math.hypot(a.x, a.y), unit = a => { const l = len(a) || 1; return { x: a.x / l, y: a.y / l }; }, dot = (a, b) => a.x * b.x + a.y * b.y, cross = (a, b) => a.x * b.y - a.y * b.x;
@@ -219,7 +222,7 @@
   /* ================= drawing ================= */
   function neighbours(g){
     const N = new Map(), link = (a, b) => { if (!N.has(a)) N.set(a, []); N.get(a).push(b); };
-    for (const o of g.objs){ if (o.h) continue;
+    for (const o of g.objs){ if (o.h || o.uh) continue;
       if ((o.k === 'seg' || o.k === 'vec' || o.k === 'ray' || o.k === 'line') && o.a && o.b){ link(o.a, o.b); link(o.b, o.a); }
       if (o.k === 'poly') o.ps.forEach((p, i) => { link(p, o.ps[(i + 1) % o.ps.length]); link(p, o.ps[(i + o.ps.length - 1) % o.ps.length]); });
       if ((o.k === 'circ' || o.k === 'ell') && o.o && o.p){ link(o.p, o.o); }
@@ -240,14 +243,14 @@
   function arrowHead(ctx, a, b, s){ const d = unit(sub(b, a)), n = { x: -d.y, y: d.x }; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - d.x * s + n.x * s * .45, b.y - d.y * s + n.y * s * .45); ctx.lineTo(b.x - d.x * s - n.x * s * .45, b.y - d.y * s - n.y * s * .45); ctx.closePath(); ctx.fill(); }
   function ellArc(ctx, v, t0, t1){ ctx.beginPath(); ctx.ellipse(v.cx, v.cy, v.a, v.b, 0, t0, t1); ctx.stroke(); }
   function draw(ctx, g, opt){
-    opt = opt || {};
+    opt = Object.assign({}, opt || {});
     const V = compute(g), B = extentBox(g, V), lw = g.lw || 2, fs = g.fs || 16, col = g.c || '#252b39', N = neighbours(g);
     ctx.save(); ctx.translate(g.x, g.y); ctx.scale(g.s, g.s);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const dashOn = on => ctx.setLineDash(on ? [lw * 3.2, lw * 2.6] : []);
     const pen = (o, w) => { ctx.strokeStyle = o.c || col; ctx.fillStyle = o.c || col; ctx.lineWidth = (w || 1) * lw; dashOn(!!o.d); };
     for (const o of g.objs){
-      if (o.h) continue; const v = V.get(o.id); if (!v) continue;
+      if (o.h || o.uh) continue; const v = V.get(o.id); if (!v) continue;
       if (opt.only && !opt.only.has(o.id)) continue;
       if (v.axes === 1){
         const A = v, x0 = A.ox + A.xr[0] * A.u, x1 = A.ox + A.xr[1] * A.u, y0 = A.oy - A.yr[1] * A.u, y1 = A.oy - A.yr[0] * A.u;
@@ -281,7 +284,18 @@
         for (const pl of graphPolys(o, A)){ pl.forEach((q, i) => { const x = A.ox + q[0] * A.u, y = A.oy - q[1] * A.u; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); }
         ctx.stroke(); ctx.restore();
         if (o.lab !== false){ ctx.font = 'italic 500 ' + (fs * .72) + 'px "Times New Roman",Georgia,serif'; ctx.fillStyle = o.c || col; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-          const pl = graphPolys(o, A).find(q => q.length > 1) || null; if (pl){ const q = pl[o.k === 'fn' ? Math.floor(pl.length * .82) : 0]; ctx.fillText((o.k === 'fn' ? 'y = ' : '') + o.e.replace(/\*/g, '·'), A.ox + q[0] * A.u + lw * 3, A.oy - q[1] * A.u - lw * 3); } }
+          // the name goes by a point of the curve inside the axes (the right end of a graph, the upper right of a curve),
+          // at the first such point where it does not cover another name
+          const ins = q => q[0] > A.xr[0] + .3 && q[0] < A.xr[1] - .3 && q[1] > A.yr[0] + .3 && q[1] < A.yr[1] - .6, cand = [];
+          for (const pl of graphPolys(o, A)) for (let i = 0; i < pl.length; i += 3){ const r = pl[i]; if (ins(r)) cand.push([o.k === 'fn' ? r[0] - Math.abs(r[1]) * .02 : r[0] + r[1], r]); }
+          cand.sort((p, q) => q[0] - p[0]);
+          const txt = (o.k === 'fn' ? 'y = ' : '') + pretty(o.e), tw = ctx.measureText(txt).width, th = fs * .8, right = A.ox + A.xr[1] * A.u, left = A.ox + A.xr[0] * A.u;
+          const taken = opt._labels || (opt._labels = []);
+          for (const [, q] of cand.slice(0, 400)){
+            const X = A.ox + q[0] * A.u, Y = A.oy - q[1] * A.u, toLeft = X + lw * 3 + tw > right, x0 = toLeft ? X - lw * 3 - tw : X + lw * 3, box = [x0, Y - lw * 3 - th, x0 + tw, Y - lw * 3];
+            if (box[0] < left || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+            taken.push(box); ctx.textAlign = 'left'; ctx.save(); ctx.setLineDash([]); ctx.lineJoin = 'round'; ctx.lineWidth = fs * .28; ctx.strokeStyle = '#ffffffd9'; ctx.strokeText(txt, box[0], box[3]); ctx.restore(); ctx.fillText(txt, box[0], box[3]); break;
+          } }
         continue;
       }
       if (isLine(v)){
@@ -325,7 +339,7 @@
     ctx.setLineDash([]);
     // points and their names on top
     for (const o of g.objs){
-      if (o.h) continue; const v = V.get(o.id); if (!isPt(v)) continue;
+      if (o.h || o.uh) continue; const v = V.get(o.id); if (!isPt(v)) continue;
       if (opt.only && !opt.only.has(o.id)) continue;
       const free = o.k === 'pt' || o.k === 'on' || o.k === 'cpt' || o.k === 'p3';
       ctx.fillStyle = o.c || col; ctx.beginPath(); ctx.arc(v.x, v.y, lw * (free ? 1.75 : 1.45), 0, 7); ctx.fill();
@@ -339,7 +353,7 @@
   /* ================= hit tests (local units) ================= */
   const dSeg = (p, a, b) => { const d = sub(b, a), l = dot(d, d); let t = l ? dot(sub(p, a), d) / l : 0; t = Math.max(0, Math.min(1, t)); return len(sub(p, add(a, mul(d, t)))); };
   function objDist(g, V, B, o, p){
-    const v = V.get(o.id); if (!v || o.h) return 1e9;
+    const v = V.get(o.id); if (!v || o.h || o.uh) return 1e9;
     if (isPt(v)) return len(sub(p, v));
     if (isLine(v)){ const s = clipLine(v, B); return s ? dSeg(p, s[0], s[1]) : 1e9; }
     if (isCirc(v)) return Math.abs(len(sub(p, { x: v.cx, y: v.cy })) - v.r);
@@ -360,7 +374,7 @@
   function pickAll(g, lx, ly, tol, accept){ const V = compute(g), B = extentBox(g, V), p = { x: lx, y: ly }; return g.objs.filter(o => (!accept || accept(o, V.get(o.id))) && objDist(g, V, B, o, p) <= tol); }
   function labelAt(g, lx, ly){
     const V = compute(g), N = neighbours(g), fs = g.fs || 16;
-    for (let i = g.objs.length - 1; i >= 0; i--){ const o = g.objs[i]; if (o.h || !o.n || !isPt(V.get(o.id))) continue; const L = labelPos(g, V, o, N); if (Math.abs(lx - L.x) < fs * .5 * Math.max(1, o.n.length * .7) && Math.abs(ly - L.y) < fs * .55) return o; }
+    for (let i = g.objs.length - 1; i >= 0; i--){ const o = g.objs[i]; if (o.h || o.uh || !o.n || !isPt(V.get(o.id))) continue; const L = labelPos(g, V, o, N); if (Math.abs(lx - L.x) < fs * .5 * Math.max(1, o.n.length * .7) && Math.abs(ly - L.y) < fs * .55) return o; }
     return null;
   }
 
@@ -473,7 +487,7 @@
     const V = compute(g), b = pointsBox(g, V), fs = g.fs || 16, m = fs * 1.6;
     let x0 = b.x - m, y0 = b.y - m, x1 = b.x + b.w + m, y1 = b.y + b.h + m;
     // infinite lines reach a little further
-    if (g.objs.some(o => !o.h && (o.k === 'line' || o.k === 'perp' || o.k === 'par' || o.k === 'pbis' || o.k === 'tan' || o.k === 'ray' || o.k === 'abis'))){ const E = extentBox(g, V); x0 = Math.min(x0, E.x); y0 = Math.min(y0, E.y); x1 = Math.max(x1, E.x + E.w); y1 = Math.max(y1, E.y + E.h); }
+    if (g.objs.some(o => !o.h && !o.uh && (o.k === 'line' || o.k === 'perp' || o.k === 'par' || o.k === 'pbis' || o.k === 'tan' || o.k === 'ray' || o.k === 'abis'))){ const E = extentBox(g, V); x0 = Math.min(x0, E.x); y0 = Math.min(y0, E.y); x1 = Math.max(x1, E.x + E.w); y1 = Math.max(y1, E.y + E.h); }
     return { x: g.x + x0 * g.s, y: g.y + y0 * g.s, w: (x1 - x0) * g.s, h: (y1 - y0) * g.s };
   }
   function hitWorld(g, x, y, tol){ const lx = (x - g.x) / g.s, ly = (y - g.y) / g.s, t = tol / g.s + (g.lw || 2); if (pick(g, lx, ly, t)) return true; return !!labelAt(g, lx, ly); }
@@ -481,10 +495,11 @@
   window.FBGeo = { compute, draw, pick, pickAll, labelAt, nextName, addObj, removeObj, dragTo, draggable, paramOn, readInput, compile, templates: T, TEMPLATE_NAMES, worldBox, hitWorld, isPt, isLine, isCirc };
 
   /* the Annotation stroke helpers learn about constructions (boards only ever hold them) */
-  const wrap = (name, fn) => { const old = window[name]; if (typeof old !== 'function') return; window[name] = function(st){ return st && st.t === 'geo' ? fn.apply(this, arguments) : old.apply(this, arguments); }; };
+  // at = where the item is among the arguments (drawStroke takes the canvas first)
+  const wrap = (name, fn, at) => { const old = window[name]; if (typeof old !== 'function') return; window[name] = function(){ const st = arguments[at || 0]; return st && st.t === 'geo' ? fn.apply(this, arguments) : old.apply(this, arguments); }; };
   wrap('bboxOf', g => worldBox(g));
   wrap('strokeHit', (g, x, y, tol) => hitWorld(g, x, y, tol));
-  wrap('drawStroke', (ctx, g) => draw(ctx, g));
+  wrap('drawStroke', (ctx, g) => draw(ctx, g), 1);
   wrap('moveStroke', (g, dx, dy) => { g.x += dx; g.y += dy; });
   wrap('scaleStroke', (g, ax, ay, f) => { g.x = ax + (g.x - ax) * f; g.y = ay + (g.y - ay) * f; g.s *= f; });
 })();
