@@ -676,7 +676,7 @@
         else if (t === 'select'){ S.sel = []; G = { kind: 'lasso', pts: [[x, y]] }; }
       }
     }
-    else if (t === 'shape'){ S.sel = []; G = { kind: 'shape', x0: x, y0: y, moved: false, st: shapeAt(x, y, x, y) }; }
+    else if (t === 'shape'){ G = { kind: 'shape', x0: x, y0: y, moved: false, hadSel: S.sel.length > 0, st: shapeAt(x, y, x, y) }; S.sel = []; }
     else if (t === 'text'){ const id = hitTop(x, y); G = { kind: 'tap', x, y, note: id && isNoteId(id) ? id : null, cx: e.clientX, cy: e.clientY }; }
     redraw();
   }
@@ -852,8 +852,11 @@
       let st = g.st; if (cancelled && !g.moved) { redraw(); return; }
       if (st.k === 'caret' && g.moved && !g.apex && Math.hypot(st.x2 - st.x, st.y2 - st.y) * S.V.z > 14) st = shapeAt(st.x, st.y, st.x2, st.y2);
       const tiny = !g.moved || Math.hypot(st.bw || Math.abs(st.x2 - st.x), st.bh || Math.abs(st.y2 - st.y)) * S.V.z < 6;
-      if (tiny){   // a tap places one at a size that looks right at this zoom
-        const x = g.x0, y = g.y0, z = S.V.z;
+      if (tiny){
+        /* A click is not a drawing. Shapes are drawn by dragging; a click puts the selection down, or picks the item under it
+           (so Duplicate is there when it is wanted). Only a symbol, which is a stamp, is placed by a click on empty board. */
+        const x = g.x0, y = g.y0, z = S.V.z, hit = hitTop(x, y);
+        if (g.hadSel || hit || st.k !== 'sym'){ S.sel = hit ? [hit] : []; redraw(); return; }
         if (st.k === 'caret') st = shapeAt(x - 38 / z, y + 34 / z, x, y - 34 / z);
         else if (st.k === 'loop') st = shapeAt(x, y, x - 70 / z, y + 80 / z);
         else if (st.k === 'sym'){ const sz = symSize(st.txt, st.ring, st.txt2); st = shapeAt(x - sz[0] / 2 / z, y - sz[1] / 2 / z, x + sz[0] / 2 / z, y + sz[1] / 2 / z); }
@@ -1013,7 +1016,7 @@
     hidePops();
     const p = which === 'sym' ? $('#fbSymPanel') : $('#fbShapePanel');
     if (which === 'sym') $('#fbSpBody').innerHTML = symPanelHTML('fbSym');
-    else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it, or tap to place one. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
+    else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
     p.hidden = false; markPanels();
   }
   function lineRow(){ return '<div class="ls-row">' + LINE_STYLES.map(([id, label, da]) => '<button type="button" class="ls-btn' + ((P.ls || 'solid') === id ? ' cur' : '') + '" data-ls="' + id + '" title="' + label + '"><svg viewBox="0 0 40 12"><path d="M3 6H37" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/></svg></button>').join('') + '</div>'; }
