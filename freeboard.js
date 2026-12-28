@@ -70,7 +70,7 @@
 /* Satin Palette: the floating glass toolbar */
 #freeboardView .fb-tools{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100cqw - 16px);box-sizing:border-box;isolation:isolate;padding:5px;border-radius:50px;z-index:4;color:#252b39}
 #freeboardView .fb-tools.wrapped{border-radius:28px}
-#freeboardView .fb-ui button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+#freeboardView .fb-ui button:where(:not(.fb-pb button)){font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
 #freeboardView .fb-ui button:focus-visible,#freeboardView .fb-ui input:focus-visible{outline:2px solid #3885ff;outline-offset:2px}
 #freeboardView .fb-tools button{width:clamp(38px,4.2cqw,50px);height:45px;border-radius:24px;transition:background .2s}
 #freeboardView .fb-tools button:hover{background:#fff5}
@@ -99,6 +99,11 @@
 #freeboardView .fb-panel .fb-ph svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #freeboardView .fb-panel .fb-pb{overflow:auto;padding:0 12px 12px;overscroll-behavior:contain}
 #freeboardView .fb-panel .shape-btn{width:38px;height:38px}
+#freeboardView .fb-panel .sym-chip{border-color:#e7ded6;background:#fff;color:#252b39;transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .15s,box-shadow .15s}
+#freeboardView .fb-panel .sym-chip.ring{border-color:#252b39}
+#freeboardView .fb-panel .sym-chip.cur{background:#252b39;border-color:#252b39;color:#fff;transform:scale(1.12);box-shadow:0 4px 12px #252b3940}
+#freeboardView .fb-panel .shape-btn.cur,#freeboardView .fb-panel .ls-btn.cur{background:#252b39;color:#fff;box-shadow:0 3px 10px #252b3933}
+#freeboardView .fb-panel .ls-btn.pill{font-size:12px;font-weight:600;padding:0 6px;white-space:nowrap}
 @container (max-width:640px){
   #freeboardView .fb-panel{left:8px;right:8px;top:auto;width:auto;bottom:calc(var(--tbh,56px) + 20px);max-height:min(46%,380px)}
 }
@@ -293,15 +298,27 @@
     }
     const sb = selBox(), selbar = $('#fbSelbar');
     if (sb && !(g && (g.kind === 'draw' || g.kind === 'lasso'))){
-      const [ax, ay] = toScreen(sb.x, sb.y), bw = sb.w * z, bh = sb.h * z;
-      c.strokeStyle = '#364bfe'; c.lineWidth = 1.5; c.setLineDash([6, 4]); c.strokeRect(ax - 4, ay - 4, bw + 8, bh + 8); c.setLineDash([]);
+      const [ax, ay] = toScreen(sb.x, sb.y), bw = sb.w * z, bh = sb.h * z, one = oneTurn(), hs = handles(sb);
+      c.strokeStyle = '#364bfe'; c.lineWidth = 1.5; c.setLineDash([6, 4]);
+      if (one){ const f = frame(one); c.beginPath(); [f.nw, f.ne, f.se, f.sw].forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(f.top[0], f.top[1]); c.lineTo(f.rot[0], f.rot[1]); c.stroke(); }
+      else { c.strokeRect(ax - 4, ay - 4, bw + 8, bh + 8); c.setLineDash([]); }
       c.fillStyle = '#fff'; c.lineWidth = 2;
-      handles(sb).forEach(h => { c.beginPath(); c.arc(h.x, h.y, 6, 0, 7); c.fill(); c.stroke(); });
+      hs.forEach(h => {
+        if (h.h !== 'rot' && h.h !== 'mv'){ c.beginPath(); c.arc(h.x, h.y, 6, 0, 7); c.fill(); c.stroke(); return; }
+        drawKnob(c, h);
+        if (h.h === 'rot' && g && g.kind === 'resize' && g.h === 'rot'){   // the angle while turning
+          const t = Math.round(one.rot || 0) + '°'; c.font = '600 12px "Be Vietnam Pro",system-ui,sans-serif'; const tw = c.measureText(t).width + 14;
+          c.fillStyle = '#252b39'; c.beginPath(); c.roundRect ? c.roundRect(h.x + 14, h.y - 11, tw, 22, 11) : c.rect(h.x + 14, h.y - 11, tw, 22); c.fill();
+          c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(t, h.x + 21, h.y + .5);
+        }
+        c.fillStyle = '#fff';
+      });
       if (!(g && (g.kind === 'move' || g.kind === 'resize'))){
         selbar.hidden = false;
-        const bwS = selbar.offsetWidth || 190, top = ay - 4 - 48;
+        const ys = hs.map(h => h.y), hi = Math.min(ay - 4, ...ys), lo = Math.max(ay + bh + 4, ...ys);
+        const bwS = selbar.offsetWidth || 190, top = hi - 14 - (selbar.offsetHeight || 42);
         selbar.style.left = Math.max(8, Math.min(W - bwS - 8, ax + bw / 2 - bwS / 2)) + 'px';
-        selbar.style.top = (top < 8 ? ay + bh + 14 : top) + 'px';
+        selbar.style.top = (top < 8 ? lo + 14 : top) + 'px';
       } else selbar.hidden = true;
     } else selbar.hidden = true;
     if (eraserAt && P.tool === 'eraser'){ c.strokeStyle = '#252b39aa'; c.lineWidth = 1.2; c.beginPath(); c.arc(eraserAt[0], eraserAt[1], P.width.er / 2, 0, 7); c.stroke(); }
@@ -510,9 +527,32 @@
 
   /* ---------- selection ---------- */
   function selBox(){ if (!S.sel.length) return null; return union(S.sel.map(itemBox)); }
+  /* one shape on its own can be turned (st.rot, degrees) like in Annotation: its frame turns with it */
+  function oneTurn(){ if (S.sel.length !== 1) return null; const i = findIdx(S.ink, S.sel[0]); return i >= 0 && rotatable(S.ink[i]) ? S.ink[i] : null; }
+  function frame(st){
+    const z = S.V.z, pad = 4 / z, th = (st.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), cx = st.x + st.bw / 2, cy = st.y + st.bh / 2, hw = st.bw / 2 + pad, hh = st.bh / 2 + pad;
+    const W = (lx, ly) => toScreen(cx + lx * c - ly * sn, cy + lx * sn + ly * c);
+    const o = 26 / z / Math.SQRT2;
+    return { nw: W(-hw, -hh), ne: W(hw, -hh), se: W(hw, hh), sw: W(-hw, hh), top: W(0, -hh), rot: W(0, -hh - 40 / z), mv: W(-hw - o, hh + o) };
+  }
+  /* the round blue handles: 'rot' turns one shape, 'mv' moves the whole selection (both answer a finger, as in Notebooks) */
   function handles(sb){
+    const one = oneTurn(); if (one){ const f = frame(one); return ['rot', 'mv', 'nw', 'ne', 'sw', 'se'].map(h => ({ h, x: f[h][0], y: f[h][1] })); }
     const z = S.V.z, [ax, ay] = toScreen(sb.x, sb.y), bx = ax + sb.w * z, by = ay + sb.h * z;
-    return [{ h: 'nw', x: ax - 4, y: ay - 4 }, { h: 'ne', x: bx + 4, y: ay - 4 }, { h: 'sw', x: ax - 4, y: by + 4 }, { h: 'se', x: bx + 4, y: by + 4 }];
+    return [{ h: 'mv', x: ax - 4 - 18, y: by + 4 + 18 }, { h: 'nw', x: ax - 4, y: ay - 4 }, { h: 'ne', x: bx + 4, y: ay - 4 }, { h: 'sw', x: ax - 4, y: by + 4 }, { h: 'se', x: bx + 4, y: by + 4 }];
+  }
+  function drawKnob(c, h){
+    c.save(); c.translate(h.x, h.y);
+    c.shadowColor = '#0003'; c.shadowBlur = 6; c.shadowOffsetY = 2; c.fillStyle = '#364bfe'; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill(); c.shadowColor = 'transparent';
+    c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 1.8; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (h.h === 'mv'){   // four arrows
+      c.beginPath(); c.moveTo(-6.5, 0); c.lineTo(6.5, 0); c.moveTo(0, -6.5); c.lineTo(0, 6.5); c.stroke();
+      [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy]) => { const tx = dx * 7, ty = dy * 7, px = -dy, py = dx; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx - dx * 2.8 + px * 2.6, ty - dy * 2.8 + py * 2.6); c.lineTo(tx - dx * 2.8 - px * 2.6, ty - dy * 2.8 - py * 2.6); c.closePath(); c.fill(); });
+    } else {   // a turning arrow
+      c.beginPath(); c.arc(0, 0, 5.6, -2.7, 1.9); c.stroke();
+      const a = 1.9, ex = Math.cos(a) * 5.6, ey = Math.sin(a) * 5.6; c.beginPath(); c.moveTo(ex - 3.4, ey + .4); c.lineTo(ex + .6, ey + 3.2); c.lineTo(ex + 1.2, ey - 1.6); c.closePath(); c.fill();
+    }
+    c.restore();
   }
   function hitTop(x, y){
     const tol = 6 / S.V.z;
@@ -572,7 +612,7 @@
       if (palm.has(e.pointerId)) return;
       if (Math.max(e.width || 0, e.height || 0) > 110 || performance.now() - lastPenAt < 500 || (G && !G.touch && G.kind !== 'pan')){ palm.add(e.pointerId); return; }
       TP.set(e.pointerId, { x: e.clientX, y: e.clientY }); capture(e.pointerId); e.preventDefault();
-      if (TP.size >= 2 || !P.finger || P.tool === 'hand'){ if (G && G.touch) abortGesture(); navBase(); return; }
+      if (TP.size >= 2 || ((!P.finger || P.tool === 'hand') && !(TP.size === 1 && handleAt(e, selBox())))){ if (G && G.touch) abortGesture(); navBase(); return; }
     }
     if (e.pointerType === 'mouse' && (e.button === 1 || (e.button === 0 && (spaceDown || P.tool === 'hand')))){ e.preventDefault(); capture(e.pointerId); G = { kind: 'pan', pid: e.pointerId, sx: e.clientX, sy: e.clientY, V: Object.assign({}, S.V) }; stage.classList.add('dragging'); return; }
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -592,6 +632,7 @@
 
   function begin(e, x, y){
     const t = P.tool, z = S.V.z;
+    if (S.sel.length && handleAt(e, selBox()) && selGesture(e, x, y)) return;   // the handles answer whatever the tool
     if (t === 'pen' || t === 'hl'){
       const st = { id: uid(), t, c: P.color[t], sw: rr(P.width[t] / z), pts: [rr(x), rr(y), pressure(e)] };
       G = { kind: 'draw', st, hx: x, hy: y, timer: 0 }; S.sel = []; armHold();
@@ -608,11 +649,12 @@
     redraw();
   }
   function overSel(e, x, y){ const sb = selBox(); if (!sb) return false; const p = 8 / S.V.z; if (handleAt(e, sb)) return true; return x >= sb.x - p && x <= sb.x + sb.w + p && y >= sb.y - p && y <= sb.y + sb.h + p; }
-  function handleAt(e, sb){ const sx = e.clientX - R.left, sy = e.clientY - R.top; const h = handles(sb).find(h => Math.hypot(h.x - sx, h.y - sy) <= (e.pointerType === 'mouse' ? 9 : 16)); return h ? h.h : null; }
+  function handleAt(e, sb){ if (!sb) return null; const sx = e.clientX - R.left, sy = e.clientY - R.top, m = e.pointerType === 'mouse'; const h = handles(sb).find(h => Math.hypot(h.x - sx, h.y - sy) <= (h.h === 'rot' || h.h === 'mv' ? (m ? 15 : 22) : (m ? 9 : 16))); return h ? h.h : null; }
   function selGesture(e, x, y){
     const sb = selBox(); if (!sb) return false;
     const h = handleAt(e, sb);
-    if (h){ G = { kind: 'resize', h, ob: sb, items: null, moved: false }; return true; }
+    if (h === 'mv'){ G = { kind: 'move', x0: x, y0: y, items: null, moved: false }; return true; }
+    if (h){ G = { kind: 'resize', h, ob: sb, items: null, moved: false, one: !!oneTurn() }; return true; }
     const p = 8 / S.V.z;
     if (x >= sb.x - p && x <= sb.x + sb.w + p && y >= sb.y - p && y <= sb.y + sb.h + p){ G = { kind: 'move', x0: x, y0: y, items: null, moved: false }; return true; }
     return false;
@@ -676,6 +718,7 @@
       g.items.forEach(it => { if (it.kind === 'ink'){ const b = clone(it.orig); moveStroke(b, dx, dy); copyInto(it.cur, b); forget(it.cur); } else { it.cur.x = r1(it.orig.x + dx); it.cur.y = r1(it.orig.y + dy); syncNoteEl(it.cur); } });
     } else if (g.kind === 'resize'){
       if (!g.moved){ g.moved = true; g.items = detachSel(); }
+      if (g.one){ turnOrStretch(g, x, y); return; }
       const ob = g.ob, ox = (g.h === 'nw' || g.h === 'sw') ? ob.x + ob.w : ob.x, oy = (g.h === 'nw' || g.h === 'ne') ? ob.y + ob.h : ob.y;
       const cx = (g.h === 'nw' || g.h === 'sw') ? ob.x : ob.x + ob.w, cy = (g.h === 'nw' || g.h === 'ne') ? ob.y : ob.y + ob.h;
       const vx = cx - ox, vy = cy - oy, vl = vx * vx + vy * vy || 1, f = Math.max(0.05, ((x - ox) * vx + (y - oy) * vy) / vl);
@@ -685,6 +728,34 @@
       });
     }
   }
+  /* one shape: the round handle turns it (snaps every 15°), a corner stretches it inside its own turned frame (Annotation's maths) */
+  function turnOrStretch(g, x, y){
+    const it = g.items[0], o0 = it.orig, cx = o0.x + o0.bw / 2, cy = o0.y + o0.bh / 2;
+    if (g.h === 'rot'){
+      let a = Math.atan2(y - cy, x - cx) * 180 / Math.PI + 90; a = ((a % 360) + 540) % 360 - 180;
+      const near = Math.round(a / 15) * 15; if (Math.abs(a - near) <= 3) a = near;
+      it.cur.rot = Math.round(a * 10) / 10; if (!it.cur.rot) delete it.cur.rot; forget(it.cur); return;
+    }
+    const th = (o0.rot || 0) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), sx = (g.h === 'ne' || g.h === 'se') ? 1 : -1, sy = (g.h === 'sw' || g.h === 'se') ? 1 : -1;
+    const ow = [cx + (-sx * o0.bw / 2) * c - (-sy * o0.bh / 2) * sn, cy + (-sx * o0.bw / 2) * sn + (-sy * o0.bh / 2) * c];   // the corner that stays put
+    const dx = x - ow[0], dy = y - ow[1], lx = dx * c + dy * sn, ly = -dx * sn + dy * c, m = 4 / S.V.z;
+    const nw = Math.max(m, sx * lx), nh = Math.max(m, sy * ly);
+    const ncx = ow[0] + (sx * nw / 2) * c - (sy * nh / 2) * sn, ncy = ow[1] + (sx * nw / 2) * sn + (sy * nh / 2) * c;
+    it.cur.bw = r1(nw); it.cur.bh = r1(nh); it.cur.x = r1(ncx - nw / 2); it.cur.y = r1(ncy - nh / 2); forget(it.cur);
+  }
+  /* the buttons in the Shapes panel: turn by a step, back to 0, or flip */
+  function turnSel(d, flip){
+    const items = selected().filter(it => it.kind === 'ink' && rotatable(it.o)); if (!items.length){ toast(flip ? 'Select a shape to flip it.' : 'Select a shape to turn it.'); return; }
+    pushUndo(); S.ink = S.ink.slice();
+    items.forEach(it => { const c = Object.assign({}, it.o);
+      if (flip){ const k = flip === 'x' ? 'fx' : 'fy'; if (c[k]) delete c[k]; else c[k] = true; }
+      else { let a = d === 0 ? 0 : ((c.rot || 0) + d); a = ((a % 360) + 540) % 360 - 180; a = Math.round(a * 10) / 10; if (a) c.rot = a; else delete c.rot; }
+      S.ink[it.i] = c; });
+    changed();
+  }
+  const turnRow = () => '<div class="ls-row rot-row" title="Turn the selected shape, or drag the round handle above it (snaps every 15°)">' +
+    [['-15', '↺ 15°'], ['15', '↻ 15°'], ['90', '↻ 90°'], ['0', 'Reset']].map(([d, t]) => '<button type="button" class="ls-btn pill" data-rot="' + d + '">' + t + '</button>').join('') +
+    '<button type="button" class="ls-btn pill" data-flip="x" title="Flip left-right">⇋</button><button type="button" class="ls-btn pill" data-flip="y" title="Flip upside-down">⇵</button></div>';
   function hlStraight(st, x, y){ const x0 = st.pts[0], y0 = st.pts[1], dx = x - x0, dy = y - y0; let nx = x, ny = y; if (Math.abs(dy) < Math.abs(dx) * 0.09) ny = y0; else if (Math.abs(dx) < Math.abs(dy) * 0.09) nx = x0; st.pts[3] = rr(nx); st.pts[4] = rr(ny); PATH.delete(st); }
   /* hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket (Annotation's recognizer) */
   function armHold(){ const g = G; if (!g || g.kind !== 'draw' || g.snapped) return; clearTimeout(g.timer); g.timer = setTimeout(() => snap(g), g.st.t === 'hl' ? 330 : 400); }
@@ -909,7 +980,7 @@
     hidePops();
     const p = which === 'sym' ? $('#fbSymPanel') : $('#fbShapePanel');
     if (which === 'sym') $('#fbSpBody').innerHTML = symPanelHTML('fbSym');
-    else $('#fbShBody').innerHTML = lineRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it, or tap to place one. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
+    else $('#fbShBody').innerHTML = lineRow() + turnRow() + shapeGridHTML(P.tool === 'shape' && P.shape.k !== 'sym' ? P.shape : null) + '<div class="shape-tip">Drag on the board to draw it, or tap to place one. You can also hold the pen still at the end of a stroke: it becomes a line, circle, rectangle, triangle, star or bracket.</div>';
     p.hidden = false; markPanels();
   }
   function lineRow(){ return '<div class="ls-row">' + LINE_STYLES.map(([id, label, da]) => '<button type="button" class="ls-btn' + ((P.ls || 'solid') === id ? ' cur' : '') + '" data-ls="' + id + '" title="' + label + '"><svg viewBox="0 0 40 12"><path d="M3 6H37" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"' + (da ? ' stroke-dasharray="' + da + '"' : '') + '/></svg></button>').join('') + '</div>'; }
@@ -920,6 +991,7 @@
   function hidePops(keepPanels){ $('#fbWPop').hidden = true; if (!keepPanels){ $('#fbShapePanel').hidden = true; $('#fbSymPanel').hidden = true; } }
   view.querySelectorAll('.fb-panel [data-close]').forEach(b => b.addEventListener('click', () => { b.closest('.fb-panel').hidden = true; }));
   $('#fbShBody').addEventListener('click', e => {
+    const rb = e.target.closest('[data-rot],[data-flip]'); if (rb){ if (rb.dataset.flip) turnSel(0, rb.dataset.flip); else turnSel(+rb.dataset.rot); return; }
     const ls = e.target.closest('.ls-btn'); if (ls){ P.ls = ls.dataset.ls === 'solid' ? '' : ls.dataset.ls; savePrefs(); view.querySelectorAll('#fbShBody .ls-btn').forEach(b => b.classList.toggle('cur', b === ls));
       const items = selected().filter(it => it.kind === 'ink' && it.o.t === 'shape' && it.o.k !== 'sym'); if (items.length){ pushUndo(); S.ink = S.ink.slice(); items.forEach(it => { const c = Object.assign({}, it.o); if (P.ls) c.ls = P.ls; else delete c.ls; S.ink[it.i] = c; }); changed(); } return; }
     const b = e.target.closest('.shape-btn'); if (!b) return;
